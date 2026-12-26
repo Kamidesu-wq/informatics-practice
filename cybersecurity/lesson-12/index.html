@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="uk">
+<head><meta charset="utf-8">
+<meta name="teacher-platform-embed" content="v2">
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Віднови втрачені дані · Урок №12</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#132b43;font:16px/1.55 system-ui,sans-serif}header{background:#132b43;color:#fff;padding:1.2rem max(1rem,calc((100% - 1160px)/2))}header p{margin:0;color:#a8e8dd;font-weight:700;letter-spacing:.06em;font-size:0.82rem}h1{font-size:clamp(1.65rem,4vw,2.6rem);margin:.35rem 0} main{max-width:1160px;margin:auto;padding:1rem}h2{font-size:1.3rem;margin:.2rem 0 1rem}h3{font-size:1rem;margin:.2rem 0}.panel{background:white;border:1px solid #cad8e6;border-radius:16px;margin-bottom:1rem;padding:1.2rem;box-shadow:0 5px 16px #203e5612}.pill{display:inline-block;border-radius:999px;padding:.2rem .7rem;background:#d8f2ee;color:#07554a;font-size:.84rem;font-weight:700}.warn{background:#fff4d9;color:#633e0b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:.75rem}.file,.store,.note{background:#f0f6fa;border:1px solid #d4e2ec;border-radius:10px;padding:.8rem;overflow-wrap:anywhere}.file label{display:flex;align-items:flex-start;gap:.6rem;font-weight:700}.file input{width:1.2rem;height:1.2rem;flex-shrink:0;margin:.25rem 0}.small{font-size:.87rem;color:#45617b}.field{margin:.6rem 0;display:block}select,input[type=text],textarea{font:inherit;color:#142d43;padding:.7rem;width:100%;border:1px solid #7892a7;border-radius:8px;background:#fff;max-width:100%}textarea{min-height:100px;resize:vertical}button{font:700 1rem/1.3 system-ui,sans-serif;padding:.75rem 1rem;border:0;border-radius:9px;min-height:44px;background:#126b66;color:#fff;cursor:pointer}button:hover{background:#0a504d}button:disabled{background:#cbd4dd;color:#4e6276;cursor:not-allowed}button.secondary{background:#26465e}button.secondary:disabled{background:#cbd4dd}button.danger{background:#9a3e24}button.danger:disabled{background:#cbd4dd}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e1a400;outline-offset:2px}.actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:.8rem}.status{border-left:4px solid #14877f;padding:.6rem .85rem;margin:.8rem 0;background:#e1f4f1;overflow-wrap:anywhere}.status.error{background:#ffedeb;border-color:#b74b36}.store strong{color:#0c5c56}.hash{font:12px/1.5 ui-monospace,monospace;word-break:break-all;white-space:normal;color:#35536a}.hidden,[hidden]{display:none!important}.headrow{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center}.checkrow{display:flex;align-items:flex-start;gap:.6rem;margin:.4rem 0}.checkrow input{width:1.2rem;height:1.2rem;flex-shrink:0}.checkrow label{cursor:pointer}ol{padding-left:1.35rem}.score{font-size:1.4rem;color:#126b66;font-weight:800}#events{max-height:230px;overflow:auto}.meta{display:flex;flex-wrap:wrap;gap:.6rem}footer{padding:1rem;text-align:center;color:#49667c;font-size:.85rem}
+</style></head>
+<body><header><p>ОСНОВИ КІБЕРБЕЗПЕКИ · УРОК №12 · ПРАКТИЧНА МАЙСТЕРНЯ</p><h1>Віднови втрачені дані</h1><div>Навчальна модель файлових копій, інциденту й відновлення</div></header><main>
+<div class="panel" id="start"><div class="headrow"><h2>Почніть роботу</h2><span class="pill">Без реальних файлів</span></div><p>Усі документи тут вигадані та зберігаються лише в пам’яті цієї сторінки. Не завантажуйте особистих файлів, не вводьте паролів і реальних службових даних. Після початку варіант визначається випадково.</p><label class="field" for="student">Прізвище та ім’я студента</label><input id="student" type="text" maxlength="80" autocomplete="off" placeholder="Вкажіть ПІБ"><div class="actions"><button id="begin">Отримати варіант</button></div><p id="startmsg" role="status"></p></div>
+<div id="work" hidden>
+<div class="panel"><div class="headrow"><h2 id="caseTitle"></h2><span id="variant" class="pill"></span></div><p id="caseStory"></p><p id="taskNeed"></p><div id="caseIncident" class="note"></div></div>
+<div class="panel"><h2>1. Визначте пріоритетні дані</h2><p>Оберіть саме три записи, які відповідають потребам вашого сценарію. Інші записи можна легко отримати знову; резервувати їх першими не слід. Кожен запис має поточну версію 2.</p><div class="grid" id="files"></div><div class="status" id="selectedInfo" role="status">Вибрано: 0 із 3</div></div>
+<div class="panel"><h2>2. Створіть резервні копії</h2><p>Пам’ятайте правило 3–2–1: оригінал і дві резервні копії, щонайменше два різні типи носіїв, одна копія поза основним місцем роботи. У цій моделі захищений хмарний архів — незалежне від синхронізації сховище з історією версій.</p>
+<label class="field" for="target">Куди зберегти вибрані файли?</label><select id="target"><option value="">Оберіть сховище</option><option value="same">Друга папка на тому самому SSD</option><option value="sync">Синхронізована папка хмари</option><option value="external">Зовнішній USB-диск</option><option value="cloud">Незалежний хмарний архів</option></select><div class="actions"><button id="backup">Створити знімок версії 2</button><button id="isolate" class="secondary">Від’єднати USB після копіювання</button></div>
+<label class="field" for="permission">Доступ до незалежного хмарного архіву</label><select id="permission"><option value="">Оберіть політику доступу</option><option value="public">Будь-хто з посиланням, редагування</option><option value="restricted">Лише відповідальний працівник + MFA</option><option value="everyone">Усі працівники, редагування</option></select><div id="backupStatus" class="status" role="status">Створіть дві незалежні копії.</div><div id="stores" class="grid"></div><p class="small">Знімки містять справжні копії рядків навчальних документів. Якщо повторно копіюєте до того самого сховища, новий знімок замінює попередню версію 2. В архіві вже є стара версія 1, яку створив умовний відповідальний працівник.</p></div>
+<div class="panel"><h2>3. Симулюйте інцидент та відновіть файли</h2><p>Після запуску інциденту не можна створювати нові резервні копії. Ураженим буде умовний оригінал, папка того самого диска і синхронізована папка; зовнішня копія збережеться, якщо її від’єднати. Оберіть знімок з потрібною версією для відновлення.</p><div class="actions"><button id="incident" class="danger">Симулювати втрату даних</button></div><div id="incidentStatus" class="status" role="status">Інцидент ще не розпочато.</div>
+<label class="field" for="restoreSource">Джерело знімка для відновлення</label><select id="restoreSource" disabled><option value="">Спочатку запустіть інцидент</option></select><div class="actions"><button id="restore" disabled>Відновити з вибраного знімка</button></div><div id="restoreStatus" class="status" role="status">Відновлення ще не проводилося.</div><div id="restored" class="grid"></div></div>
+<div class="panel"><h2>4. Перевірте цілісність SHA-256</h2><p>Тренажер обчислить справжній SHA-256 для вмісту кожного відновленого документа та порівняє його з еталоном версії 2, зафіксованим до інциденту. Однакові назви не підтверджують однаковості даних.</p><button id="verify" disabled>Обчислити та порівняти хеші</button><div id="verifyStatus" class="status" role="status">Потрібно виконати відновлення.</div><div id="hashes" class="grid"></div></div>
+<div class="panel"><h2>5. Поясніть рішення</h2><label class="field" for="why">Чому ці дані та місця резервування є пріоритетними? (до 2 балів вручну)</label><textarea id="why" maxlength="1000" placeholder="Обґрунтуйте вибір файлів, незалежність копій та правило 3–2–1."></textarea><label class="field" for="reflection">Як діятимете після інциденту та як перевірите відновлення? (до 2 балів вручну)</label><textarea id="reflection" maxlength="1000" placeholder="Назвіть порядок безпечних дій і значення порівняння хешів."></textarea>
+<div class="actions"><button id="grade" class="secondary">Попередньо перевірити 8 критеріїв</button><button id="finish">Завершити роботу</button></div><p id="finishmsg" role="status"></p><div id="grades"></div></div>
+<div class="panel" id="output" hidden><h2>6. Збережіть результат</h2><p id="finalScore" class="score"></p><p>Звіт містить лише навчальні дані, ваші рішення, оцінку та пояснення. Завантажте HTML-звіт і, якщо вимагається, прикріпіть до завдання в Google Classroom.</p><div class="actions"><button id="download">Завантажити HTML-звіт</button><button id="sendJournal" disabled>Передати результат у журнал</button></div><p id="sendStatus" role="status" class="small"></p></div>
+<div class="panel"><h2>Журнал виконаних дій</h2><ol id="events"></ol></div></div></main><footer>Навчальний симулятор. Жодних реальних файлів або акаунтів не змінює.</footer>
+<script>
+"use strict";
+const V=[
+["Слюсар-ремонтник","Ремонтна майстерня","план ремонтів; результати огляду; власні записи про замінені деталі","Графік_ремонтів.txt|Акт_огляду.txt|Журнал_деталей.txt","Каталог_виробника.txt|Шаблон_акта.txt",0],
+["Механік сільськогосподарської техніки","Сервіс агротехніки","картки ТО машин; показники діагностики; облік витрачених запчастин","Картки_ТО.txt|Діагностика.txt|Запчастини.txt","Рекламний_буклет.txt|Інструкція_з_сайту.txt",1],
+["Автослюсар","СТО","журнал виконаних замовлень; результати перевірки авто; історія ремонтів","Замовлення.txt|Огляд_авто.txt|Історія_ремонтів.txt","Публічний_прайс.txt|Бланк_замовлення.txt",2],
+["Зварник","Виробнича дільниця","план робіт; власний журнал контролю якості; звіт про матеріали","План_робіт.txt|Контроль_якості.txt|Облік_матеріалів.txt","Загальна_інструкція.txt|Публічний_каталог.txt",0],
+["Оператор поштового зв’язку","Поштова дільниця","звіт про доставку навчальних відправлень; перелік маршрутів; журнал відсутніх посилок","Звіт_доставки.txt|Маршрути.txt|Журнал_відсутніх.txt","Публічні_тарифи.txt|Бланк_квитанції.txt",1],
+["Обліковець","Навчальна бухгалтерія","реєстр умовних рахунків; відомість витрат; сформований підсумковий звіт","Реєстр_рахунків.txt|Відомість_витрат.txt|Звіт_місяця.txt","Шаблон_таблиці.txt|Довідник_термінів.txt",2],
+["Продавець","Навчальний магазин","звіт залишків; журнал змін цін; результати інвентаризації","Залишки.txt|Історія_цін.txt|Інвентаризація.txt","Каталог_з_сайту.txt|Бланк_накладної.txt",0],
+["Кухар","Їдальня","план меню з власними розрахунками; журнал витрат продуктів; звіт про списання","Меню_розрахунок.txt|Облік_продуктів.txt|Звіт_списання.txt","Публічна_рецептура.txt|Порожній_бланк.txt",1],
+["Оформлювач вітрин","Дизайн-майстерня","власний ескіз; погоджені параметри оформлення; облік використаних матеріалів","Ескіз_опис.txt|Параметри_оформлення.txt|Кошторис.txt","Публічна_палітра.txt|Чистий_шаблон.txt",2],
+["Оператор складу","Склад запчастин","реєстр приймання; рух товарів; звіт про відсутні позиції","Приймання.txt|Рух_товарів.txt|Звіт_нестачі.txt","Довідник_позначень.txt|Порожня_картка.txt",0],
+["Швачка","Швейна майстерня","розрахунок тканини; власний перелік мірок для умовного виробу; журнал виконання","Розрахунок_тканини.txt|Мірки_виробу.txt|Журнал_пошиття.txt","Публічний_каталог.txt|Порожня_таблиця.txt",1],
+["Перукар","Навчальний салон","графік умовних записів; облік матеріалів; звіт виконаних робіт","Графік_записів.txt|Витрати_матеріалів.txt|Звіт_робіт.txt","Публічний_перелік_послуг.txt|Шаблон_графіка.txt",2],
+["Будівельник","Ремонт приміщення","заміри об’єкта; кошторис матеріалів; журнал виконання етапів","Заміри.txt|Кошторис_ремонту.txt|Журнал_етапів.txt","Каталог_матеріалів.txt|Шаблон_кошторису.txt",0],
+["Фотограф","Навчальна фотостудія","перелік відзнятих матеріалів; план обробки; завершений опис проєкту","Перелік_кадрів.txt|План_обробки.txt|Опис_проєкту.txt","Публічна_інструкція.txt|Порожній_план.txt",1],
+["Студент","Коледж","власний конспект; текст курсової роботи; розрахунки практичного проєкту","Конспект.txt|Курсова.txt|Розрахунки.txt","Публічний_підручник.txt|Шаблон_звіту.txt",2]
+];
+const $=id=>document.getElementById(id);
+const names={same:"Папка на SSD",sync:"Синхронізована папка",external:"Зовнішній USB-диск",cloud:"Хмарний архів"};
+const incidents=["Випадкове видалення важливих файлів.","Відмова основного накопичувача.","Умовне пошкодження документів через інцидент безпеки."];
+const critNames=["Вибрано саме три критичні документи за умовою","Створено актуальну копію всіх критичних файлів на зовнішньому USB-диску","Створено актуальну копію всіх критичних файлів у незалежному хмарному архіві","USB-диск від’єднано до інциденту","Політика хмари — лише відповідальний працівник і MFA","Симульовано втрату або пошкодження даних","Відновлено всі три критичні файли саме версії 2","Виконано справжню перевірку SHA-256, усі три хеші збігаються"];
+let s=null; const enc=new TextEncoder();
+function chooseRandom(n){let a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do{TeacherPracticalBridge.random32(a)}while(a[0]>=lim);return a[0]%n;}
+function mix(ar){for(let i=ar.length-1;i>0;i--){let j=chooseRandom(i+1);[ar[i],ar[j]]=[ar[j],ar[i]]}return ar}
+async function digest(str){return [...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(str)))].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function textNode(tag,text,cls){let x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x}
+function card(parent,title,body,extra){let el=textNode("div","","store");el.append(textNode("h3",title),textNode("p",body));if(extra)el.append(textNode("div",extra,"small"));parent.append(el);return el;}
+function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle("error",error)}
+function event(msg){s.events.push(msg);$("events").append(textNode("li",msg))}
+function selected(){return [...document.querySelectorAll("#files input:checked")].map(x=>x.value)}
+function exact(arr,ref){return arr.length===ref.length&&ref.every(x=>arr.includes(x))}
+function copyObj(o){return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,String(v)]))}
+function contents(i,f,version){return "НАВЧАЛЬНИЙ ДОКУМЕНТ №"+(i+1)+"\n"+f.name+"\nВерсія "+version+"\nСлужбові дані вигадані.\n"+(version===2?"Актуальний підсумок: "+(21+i*9+f.order)+" умовних записів.":"Попередній підсумок: "+(12+i*5+f.order)+" умовних записів.")}
+async function begin(){
+ let student=$("student").value.trim();if(!student){status("startmsg","Вкажіть ім’я та прізвище.",true);return}
+ if(!crypto.subtle){status("startmsg","Для справжньої перевірки SHA-256 відкрийте роботу через HTTPS (GitHub Pages) або локальний файл у сучасному браузері.",true);return}
+ $("begin").disabled=true;
+ let n=chooseRandom(V.length),v=V[n],fs=[...v[3].split("|"),...v[4].split("|")].map((name,i)=>({id:"f"+i,name,order:i,important:i<3}));
+ let original=Object.fromEntries(fs.map(f=>[f.id,contents(n,f,2)])),early=Object.fromEntries(fs.map(f=>[f.id,contents(n,f,1)])),reference={};
+ for(let f of fs)reference[f.id]=await digest(original[f.id]);
+ s={student,n,v,files:mix(fs),critical:["f0","f1","f2"],original,reference,snap:{same:null,sync:null,external:null,cloud:null},early,isolated:false,permission:"",before:null,incident:false,restored:{},restoredSource:"",verified:null,events:[],done:false,result:null};
+ $("student").disabled=true;$("work").hidden=false;$("startmsg").textContent="Варіант видано. Повторно призначити його на цій сторінці не можна.";
+ $("variant").textContent="Варіант "+(n+1)+" із 15";$("caseTitle").textContent=v[0]+" · "+v[1];$("caseStory").textContent="Уявіть відповідальність за навчальне файлове сховище. Дані, потрібні для продовження роботи: "+v[2]+". Після створення копій відбудеться один умовний інцидент.";
+ $("caseIncident").textContent="Запланований інцидент: "+incidents[v[5]];
+ for(let f of s.files){let el=textNode("div","","file");let label=document.createElement("label"),inp=document.createElement("input");inp.type="checkbox";inp.value=f.id;inp.addEventListener("change",()=>{status("selectedInfo","Вибрано: "+selected().length+" із 3",selected().length!==3);$("grades").textContent=""});label.append(inp,textNode("span",f.name));el.append(label,textNode("p",f.important?"Створені працівником у процесі роботи; актуальні у версії 2.":"Завантажено з відкритого каталогу або готовий порожній бланк; можна отримати повторно.","small"));$("files").append(el)}
+ renderStores();event("Призначено варіант "+(n+1)+". Еталонні SHA-256 поточних документів збережено.");
+}
+function renderStores(){let parent=$("stores");parent.replaceChildren();for(let k of Object.keys(names)){
+ let snap=s.snap[k], count=snap?Object.keys(snap).length:0;
+ let label=snap?("Знімок v2: "+count+" навч. файлів"+ (s.incident&&Object.values(snap).some(v=>v.startsWith("ПОШКОДЖЕНО"))?" · пошкоджено":"")):"Знімка v2 немає";
+ if(k==="external")label+=" · "+(s.isolated?"від’єднано":"не від’єднано");
+ if(k==="cloud")label+=" · попередній знімок v1 доступний";
+ let el=card(parent,names[k],label,snap?Object.keys(snap).map(id=>s.files.find(x=>x.id===id).name).join(", "):"");
+}}
+function backup(){
+ if(s.incident||s.done)return;let ids=selected(),k=$("target").value;
+ if(!ids.length||!k){status("backupStatus","Виберіть файли й сховище.",true);return}
+ s.snap[k]=copyObj(Object.fromEntries(ids.map(id=>[id,s.original[id]])));
+ if(k==="external")s.isolated=false;
+ renderStores();event("Знімок версії 2: "+names[k]+", "+ids.length+" файл(и).");
+ status("backupStatus","Знімок створено: "+names[k]+". "+(k==="external"?"Від’єднайте зовнішній диск після резервування.":k==="sync"||k==="same"?"Це не незалежна резервна копія.":"Незалежна версійна копія."));
+}
+function isolate(){if(s.incident||s.done)return;if(!s.snap.external){status("backupStatus","Спочатку створіть знімок на USB-диску.",true);return}s.isolated=true;renderStores();status("backupStatus","USB-диск від’єднано.");event("USB-диск від’єднано після копіювання.");}
+function hasAll(snap){return snap&&s.critical.every(id=>snap[id]===s.original[id])}
+function simulate(){
+ if(s.incident||s.done)return;
+ s.before={selected: selected(),external:!!hasAll(s.snap.external),cloud:!!hasAll(s.snap.cloud),isolated:s.isolated,permission:$("permission").value};
+ s.incident=true;let mode=s.v[5];
+ function damage(o){if(!o)return null;if(mode===0||mode===1)return {};return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,"ПОШКОДЖЕНО: "+v.slice(0,19)]));}
+ s.original=damage(s.original);s.snap.same=damage(s.snap.same);s.snap.sync=damage(s.snap.sync);
+ if(!s.isolated)s.snap.external=damage(s.snap.external);
+ for(let el of document.querySelectorAll("#files input"))el.disabled=true;
+ for(let id of ["target","backup","isolate","permission","incident"])$(id).disabled=true;
+ let sel=$("restoreSource");sel.replaceChildren(new Option("Оберіть джерело",""));for(let k of Object.keys(names))if(s.snap[k]!==null)sel.add(new Option(names[k]+" · знімок v2 ("+Object.keys(s.snap[k]).length+" файлів)",k));sel.add(new Option("Хмарний архів · старий знімок v1","old"));sel.disabled=false;$("restore").disabled=false;
+ status("incidentStatus",incidents[mode]+" Оригінал "+(mode===2?"пошкоджено":"втрачено")+". Копії на SSD і синхронізовані копії також постраждали. USB: "+(s.isolated?"від’єднана копія збереглася.":"підключена копія не захищена.")+" Незалежний архів не синхронізує видалення.");
+ event("Симульовано інцидент: "+incidents[mode]);renderStores();
+}
+function restore(){
+ if(!s.incident||s.done)return;let key=$("restoreSource").value;if(!key){status("restoreStatus","Оберіть джерело.",true);return}
+ s.restored=copyObj(key==="old"?s.early:(s.snap[key]||{}));s.restoredSource=key;s.verified=null;
+ let p=$("restored");p.replaceChildren();for(let [id,content] of Object.entries(s.restored)){
+ let f=s.files.find(x=>x.id===id);card(p,f.name,content);
+ }
+ if(!Object.keys(s.restored).length)p.append(textNode("p","У вибраному знімку немає відновлюваних файлів."));
+ $("hashes").replaceChildren();status("verifyStatus","Відновлення змінено. Запустіть перевірку SHA-256 повторно.");
+ status("restoreStatus","Відновлено у тестову область: "+Object.keys(s.restored).length+" файлів. Знімок: "+(key==="old"?"хмарний архів v1":names[key]+" v2")+".");
+ $("verify").disabled=false;event("Відновлення з джерела: "+(key==="old"?"стара версія 1":names[key])+".");
+}
+async function verify(){
+ if(s.done||!s.restoredSource)return;$("verify").disabled=true;$("restore").disabled=true;let data={};let p=$("hashes");p.replaceChildren();
+ for(let id of s.critical){let f=s.files.find(x=>x.id===id),actual=s.restored[id]===undefined?null:await digest(s.restored[id]);let same=actual===s.reference[id];data[id]={ref:s.reference[id],actual,same};let el=card(p,f.name,same?"ЗБІГ · Версія 2":"НЕ ЗБІГАЄТЬСЯ або файл відсутній");el.append(textNode("div","Еталон: "+s.reference[id],"hash"),textNode("div","Отримано: "+(actual||"немає"),"hash"));}
+ s.verified=data;let total=Object.values(data).filter(x=>x.same).length;status("verifyStatus","Збігаються "+total+" із 3 SHA-256.",total!==3);event("SHA-256: збігаються "+total+" із 3 критичних файлів.");$("verify").disabled=false;$("restore").disabled=false;
+}
+function checks(){
+ let b=s.before||{selected:selected(),external:!!hasAll(s.snap.external),cloud:!!hasAll(s.snap.cloud),isolated:s.isolated,permission:$("permission").value};
+ let all=s.critical.every(id=>s.restored[id]===contents(s.n,s.files.find(x=>x.id===id),2));
+ return [exact(b.selected,s.critical),b.external,b.cloud,b.isolated,b.permission==="restricted",s.incident,!!s.restoredSource&&all,!!s.verified&&s.critical.every(id=>s.verified[id]?.same)];
+}
+function grade(){let a=checks(),sum=a.filter(Boolean).length,p=$("grades");p.replaceChildren(textNode("p","Автоматично: "+sum+" / 8","score"));a.forEach((ok,i)=>p.append(textNode("p",(ok?"✓ ":"✗ ")+critNames[i],ok?"small":"status error")));return {a,sum}}
+let journalConfirmed=false;
+function finish(){
+ if(s.done)return;if(!s.incident||!s.restoredSource||!s.verified){status("finishmsg","Спочатку симулюйте інцидент, відновіть знімок і виконайте SHA-256.",true);return}
+ if(!$("why").value.trim()||!$("reflection").value.trim()){status("finishmsg","Заповніть обидва поля пояснень.",true);return}
+ let g=grade(), b=s.before, notes=$("why").value.trim()+"\n\n"+$("reflection").value.trim();
+ let selectedNames=b.selected.map(id=>s.files.find(x=>x.id===id).name).join(", ");
+ s.result={variant:String(s.n+1)+" · "+s.v[0],score:g.sum,max:8,answers:[["Пріоритетні файли",selectedNames],["Зовнішній USB, актуальна копія",b.external?"Так":"Ні"],["Хмарна незалежна копія",b.cloud?"Так":"Ні"],["USB від’єднано",b.isolated?"Так":"Ні"],["Доступ до хмари",b.permission==="restricted"?"Лише відповідальний + MFA":b.permission==="public"?"Публічне редагування":b.permission==="everyone"?"Усі працівники, редагування":"Не встановлено"],["Інцидент",incidents[s.v[5]]],["Джерело відновлення",s.restoredSource==="old"?"Хмарний архів v1":names[s.restoredSource]+" v2"],["Хеші",Object.values(s.verified).filter(x=>x.same).length+"/3"],...g.a.map((x,i)=>[critNames[i],x?"1":"0"])],notes};
+ s.done=true;for(let x of document.querySelectorAll("#work input,#work select,#work textarea,#work button"))x.disabled=true;$("output").hidden=false;$("download").disabled=TeacherPracticalBridge.embedded;$("sendJournal").disabled=!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy);if(TeacherPracticalBridge.embedded)$("sendJournal").textContent="Надіслати роботу";
+ status("finishmsg","Роботу завершено. Рішення зафіксовано.");$("finalScore").textContent=g.sum+" / 8 автоматично + до 4 балів за пояснення";$("sendStatus").textContent=TeacherPracticalBridge.embedded?"Після підтвердження збереження в журналі стане доступним HTML-звіт.":$("sendJournal").disabled?"Передавання в журнал доступне, якщо тренажер відкрито з платформи викладача. HTML-звіт доступний.":"Кнопка передає навчальний результат у вікно журналу; підтвердження оцінки здійснює викладач.";
+ event("Роботу завершено, автоматично "+g.sum+" / 8.");
+}
+const escapeHtml=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function report(){
+ let r=s.result,rows=r.answers.map(([k,v])=>"<tr><th>"+escapeHtml(k)+"</th><td>"+escapeHtml(v)+"</td></tr>").join("");
+ let hashes=Object.entries(s.verified).map(([id,h])=>"<h3>"+escapeHtml(s.files.find(x=>x.id===id).name)+"</h3><p>Еталон: "+escapeHtml(h.ref)+"<br>Обчислено: "+escapeHtml(h.actual??"Файл відсутній")+"<br>"+(h.same?"ЗБІГ":"НЕ ЗБІГАЄТЬСЯ")+"</p>").join("");
+ let docs=Object.entries(s.restored).map(([id,v])=>"<h3>"+escapeHtml(s.files.find(x=>x.id===id).name)+"</h3><pre>"+escapeHtml(v)+"</pre>").join("");
+ return '<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>Звіт · Урок 12</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:960px;margin:auto;padding:1rem;color:#132b43}h1,h2{color:#096b63}table{width:100%;border-collapse:collapse}th,td{text-align:left;border:1px solid #abc;padding:.5em;overflow-wrap:anywhere}th{background:#ecf6f5;width:50%}p,pre{white-space:pre-wrap;overflow-wrap:anywhere}pre{background:#eef3f7;padding:.8rem}</style><h1>Основи кібербезпеки · Урок 12</h1><h2>Віднови втрачені дані</h2><p>Студент: '+escapeHtml(s.student)+'<br>Варіант: '+escapeHtml(r.variant)+'<br>Автоматичний результат: '+r.score+' / 8; вручну до 4 балів</p><h2>Рішення та виконання</h2><table>'+rows+'</table><h2>Фактичний вміст відновлених навчальних документів</h2>'+docs+'<h2>Справжні результати SHA-256</h2>'+hashes+'<h2>Пояснення студента</h2><p>'+escapeHtml(r.notes)+'</p><h2>Хронологія</h2><ol>'+s.events.map(e=>'<li>'+escapeHtml(e)+'</li>').join("")+'</ol><p>Звіт створено в навчальному симуляторі. Реальних документів не використано.</p></html>';
+}
+function download(){if(!s.result)return;let blob=new Blob([TeacherPracticalBridge.decorate(report())],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Урок_12_Звіт_варіант_"+(s.n+1)+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+$("begin").onclick=begin;$("backup").onclick=backup;$("isolate").onclick=isolate;$("incident").onclick=simulate;$("restore").onclick=restore;$("verify").onclick=verify;$("grade").onclick=grade;$("finish").onclick=finish;$("download").onclick=download;
+$("sendJournal").onclick=async()=>{if(!s.result||$("sendJournal").disabled||journalConfirmed)return;$("sendJournal").disabled=true;$("sendStatus").textContent="Зберігаю роботу в електронному журналі…";try{const ack=await TeacherPracticalBridge.submit(s.result);if(ack.confirmed){journalConfirmed=true;$("download").disabled=false;$("sendStatus").textContent="Роботу збережено в журналі. Тепер завантажте HTML-звіт і додайте його в Google Classroom."}else{$("sendStatus").textContent="Повідомлення передано у вікно журналу. Збереження не підтверджено цією сторінкою.";$("sendJournal").disabled=false}}catch(error){$("sendStatus").textContent=error?.message||"Збереження не підтверджено. Повторіть здачу.";$("sendJournal").disabled=false}};
+</script></body></html>

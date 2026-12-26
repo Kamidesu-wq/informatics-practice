@@ -1,0 +1,136 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none';img-src data:;base-uri 'none';form-action 'none'">
+<meta name="teacher-platform-embed" content="v2">
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+<title>Налаштуй безпечну мережу — Основи кібербезпеки</title><style>*{box-sizing:border-box}body{margin:0;background:#edf3f6;color:#12324b;font-family:Arial,sans-serif;line-height:1.5}header{background:#102d43;color:white;padding:24px}header p{margin:.5rem 0;color:#c7e3e8}main{max-width:1020px;padding:16px;margin:auto}section{background:white;border:1px solid #c4d7dc;border-radius:14px;margin:14px 0;padding:20px}h1,h2,h3{line-height:1.2}h1{margin:0;font-size:clamp(1.7rem,5vw,2.4rem)}h2{margin-top:0;color:#12324b;font-size:1.35rem}label{display:block;font-weight:bold;margin:14px 0 5px}input,select,textarea{display:block;width:100%;font:inherit;padding:11px;border:1px solid #8baeb5;border-radius:7px;background:white;color:#12324b}button{font:inherit;font-weight:bold;border:0;border-radius:8px;background:#087e81;color:white;padding:11px 17px;cursor:pointer;margin:5px 4px 5px 0}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e3a843;outline-offset:2px}button:disabled{opacity:.45;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eaf4f4;border-left:5px solid #087e81;padding:12px;border-radius:6px;font-family:Consolas,monospace;font-size:.92rem}p,.status{overflow-wrap:anywhere} .status{padding:12px;background:#eaf4f4;border-radius:8px;margin:8px 0}.warn{background:#fff7dc;border-left:4px solid #e3a843;padding:12px} .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.badge{background:#087e81;border-radius:999px;color:white;display:inline-block;padding:6px 15px;font-weight:bold}.small{font-size:.91rem;color:#365c6e}.good{color:#086a53}.bad{color:#a43327}ul{padding-left:22px}footer{background:#102d43;color:#d0e2e7;padding:14px;text-align:center}@media(max-width:600px){main{padding:9px}section{padding:14px}.grid{grid-template-columns:1fr}header{padding:18px}button{width:100%;margin:5px 0}}</style></head><body><header><p>ОСНОВИ КІБЕРБЕЗПЕКИ · УРОК 11</p><h1>Налаштуй безпечну мережу</h1><p>Віртуальний роутер та смартфон · жодних змін реального обладнання</p></header><main><section><span class="badge" id="variant"></span><h2 id="org"></h2><p id="demo" class="warn">Навчальне середовище. Не вводьте справжні паролі, ключі або приватні дані.</p><label for="name">Прізвище та ім’я здобувача освіти (для звіту)</label><input id="name" maxlength="110" autocomplete="off" placeholder="ПІБ"></section>
+<section><h2>Початковий стан (модель)</h2><p id="context"></p><div class="grid"><div><h3>Роутер</h3><pre id="router"></pre></div><div><h3>Смартфон</h3><pre id="phone"></pre></div></div><p class="warn">Не вводьте реальних паролів та не відкривайте панель власного роутера. Ви обираєте лише умовні політики в тренажері.</p></section>
+<section><h2>Віртуальна панель керування</h2><p>Зверніть увагу на сумісність модельних пристроїв і умови ситуації. Оберіть безпечні значення для восьми напрямів.</p><div class="grid" id="fields"></div></section>
+<section><h2>Попередній перегляд плану захисту</h2><p>Перевірте, чи відповідають ваші налаштування умовам вашого сценарію. Зміни не торкаються фізичної мережі.</p><pre id="preview">Поки нічого не обрано.</pre></section><section><h2>Поясніть рішення</h2><label for="notes">Власне пояснення (до 4 балів від викладача)</label><p class="small" id="prompt"></p><textarea id="notes" maxlength="1400" rows="5" placeholder="Поясніть, чому обрали такі дії, які їх обмеження та що робити у разі проблеми."></textarea><button id="finish">Завершити та перевірити</button><div class="status" id="status" role="status">8 автоматичних критеріїв + до 4 балів за пояснення викладача.</div><button id="report" disabled>Завантажити HTML-звіт</button><button id="send" disabled>Передати результат у журнал</button><p class="small" id="sendstatus"></p></section></main><footer>Навчальна майстерня · жодного доступу до реальних систем</footer><script>const LESSON=11;const V=[{"id": 1, "job": "Слюсар-ремонтник", "org": "Майстерня «Обрій»", "doc": "Заявка на планове обслуговування редуктора", "original": "Майстерня «Обрій» | Заявка на планове обслуговування редуктора №101\nЗаміна ущільнення\nНавчальний документ, без персональних даних.", "altered": "Майстерня «Обрій» | Заявка на планове обслуговування редуктора №101\nОгляд корпусу\nНавчальний документ, без персональних даних.", "host": "work-01.example.invalid", "case": 0, "cert": 0, "old": false, "device": "Телефон відвідувача", "app": "Ліхтарик", "perm": "Геолокація"}, {"id": 2, "job": "Автослюсар", "org": "СТО «Вектор»", "doc": "Акт перевірки гальмівної системи", "original": "СТО «Вектор» | Акт перевірки гальмівної системи №102\nОгляд колодок\nНавчальний документ, без персональних даних.", "altered": "СТО «Вектор» | Акт перевірки гальмівної системи №102\nОгляд підвіски\nНавчальний документ, без персональних даних.", "host": "work-02.example.invalid", "case": 1, "cert": 1, "old": true, "device": "Невідомий планшет", "app": "Калькулятор", "perm": "Контакти"}, {"id": 3, "job": "Зварювальник", "org": "Цех «Іскра»", "doc": "Карта обліку витратних матеріалів", "original": "Цех «Іскра» | Карта обліку витратних матеріалів №103\nЕлектроди: 8 пачок\nНавчальний документ, без персональних даних.", "altered": "Цех «Іскра» | Карта обліку витратних матеріалів №103\nЕлектроди: 6 пачок\nНавчальний документ, без персональних даних.", "host": "work-03.example.invalid", "case": 2, "cert": 2, "old": false, "device": "Незнайомий ноутбук", "app": "Годинник", "perm": "Мікрофон"}, {"id": 4, "job": "Оператор поштового зв’язку", "org": "Відділення «Маяк»", "doc": "Реєстр відправлень", "original": "Відділення «Маяк» | Реєстр відправлень №104\nПрийнято: 12 пакунків\nНавчальний документ, без персональних даних.", "altered": "Відділення «Маяк» | Реєстр відправлень №104\nПрийнято: 21 пакунок\nНавчальний документ, без персональних даних.", "host": "work-04.example.invalid", "case": 0, "cert": 0, "old": false, "device": "Телефон відвідувача", "app": "Переглядач PDF", "perm": "Камера"}, {"id": 5, "job": "Оформлювач вітрин", "org": "Студія «Лінія»", "doc": "Макет вивіски", "original": "Студія «Лінія» | Макет вивіски №105\nТираж: 2 примірники\nНавчальний документ, без персональних даних.", "altered": "Студія «Лінія» | Макет вивіски №105\nТираж: 7 примірників\nНавчальний документ, без персональних даних.", "host": "work-05.example.invalid", "case": 1, "cert": 1, "old": true, "device": "Невідомий планшет", "app": "Нотатник", "perm": "Контакти"}, {"id": 6, "job": "Обліковець", "org": "Бюро «Баланс»", "doc": "Реєстр накладних", "original": "Бюро «Баланс» | Реєстр накладних №106\nРазом: 7200 грн\nНавчальний документ, без персональних даних.", "altered": "Бюро «Баланс» | Реєстр накладних №106\nРазом: 7020 грн\nНавчальний документ, без персональних даних.", "host": "work-06.example.invalid", "case": 2, "cert": 2, "old": false, "device": "Незнайомий ноутбук", "app": "Ліхтарик", "perm": "Геолокація"}, {"id": 7, "job": "Продавець", "org": "Крамниця «Кошик»", "doc": "Заявка на поповнення запасів", "original": "Крамниця «Кошик» | Заявка на поповнення запасів №107\nСклад: 15 коробок\nНавчальний документ, без персональних даних.", "altered": "Крамниця «Кошик» | Заявка на поповнення запасів №107\nСклад: 51 коробка\nНавчальний документ, без персональних даних.", "host": "work-07.example.invalid", "case": 0, "cert": 0, "old": false, "device": "Телефон відвідувача", "app": "Калькулятор", "perm": "Контакти"}, {"id": 8, "job": "Кухар", "org": "Кафе «Смак»", "doc": "Картка замовлення продуктів", "original": "Кафе «Смак» | Картка замовлення продуктів №108\nБорошно: 20 кг\nНавчальний документ, без персональних даних.", "altered": "Кафе «Смак» | Картка замовлення продуктів №108\nБорошно: 30 кг\nНавчальний документ, без персональних даних.", "host": "work-08.example.invalid", "case": 1, "cert": 1, "old": true, "device": "Невідомий планшет", "app": "Годинник", "perm": "Мікрофон"}, {"id": 9, "job": "Водій", "org": "Логістика «Маршрут»", "doc": "План рейсу", "original": "Логістика «Маршрут» | План рейсу №109\nЧас виїзду: 08:30\nНавчальний документ, без персональних даних.", "altered": "Логістика «Маршрут» | План рейсу №109\nЧас виїзду: 09:30\nНавчальний документ, без персональних даних.", "host": "work-09.example.invalid", "case": 2, "cert": 2, "old": false, "device": "Незнайомий ноутбук", "app": "Переглядач PDF", "perm": "Камера"}, {"id": 10, "job": "Електромонтер", "org": "Сервіс «Контакт»", "doc": "Акт перевірки освітлення", "original": "Сервіс «Контакт» | Акт перевірки освітлення №110\nЛінія: B\nНавчальний документ, без персональних даних.", "altered": "Сервіс «Контакт» | Акт перевірки освітлення №110\nЛінія: A\nНавчальний документ, без персональних даних.", "host": "work-10.example.invalid", "case": 0, "cert": 0, "old": false, "device": "Телефон відвідувача", "app": "Нотатник", "perm": "Контакти"}, {"id": 11, "job": "Швачка", "org": "Ательє «Нитка»", "doc": "Картка замовлення", "original": "Ательє «Нитка» | Картка замовлення №111\nКількість: 4 вироби\nНавчальний документ, без персональних даних.", "altered": "Ательє «Нитка» | Картка замовлення №111\nКількість: 9 виробів\nНавчальний документ, без персональних даних.", "host": "work-11.example.invalid", "case": 1, "cert": 1, "old": true, "device": "Невідомий планшет", "app": "Ліхтарик", "perm": "Геолокація"}, {"id": 12, "job": "Будівельник", "org": "Бригада «Модуль»", "doc": "Відомість матеріалів", "original": "Бригада «Модуль» | Відомість матеріалів №112\nДовжина: 12 метрів\nНавчальний документ, без персональних даних.", "altered": "Бригада «Модуль» | Відомість матеріалів №112\nДовжина: 18 метрів\nНавчальний документ, без персональних даних.", "host": "work-12.example.invalid", "case": 2, "cert": 2, "old": false, "device": "Незнайомий ноутбук", "app": "Калькулятор", "perm": "Контакти"}, {"id": 13, "job": "Перукар", "org": "Салон «Стиль»", "doc": "Розклад послуг", "original": "Салон «Стиль» | Розклад послуг №113\nПочаток: 10:00\nНавчальний документ, без персональних даних.", "altered": "Салон «Стиль» | Розклад послуг №113\nПочаток: 11:00\nНавчальний документ, без персональних даних.", "host": "work-13.example.invalid", "case": 0, "cert": 0, "old": false, "device": "Телефон відвідувача", "app": "Годинник", "perm": "Мікрофон"}, {"id": 14, "job": "Фотограф", "org": "Студія «Кадр»", "doc": "План видачі фотоматеріалів", "original": "Студія «Кадр» | План видачі фотоматеріалів №114\nФормат: PNG\nНавчальний документ, без персональних даних.", "altered": "Студія «Кадр» | План видачі фотоматеріалів №114\nФормат: JPG\nНавчальний документ, без персональних даних.", "host": "work-14.example.invalid", "case": 1, "cert": 1, "old": true, "device": "Невідомий планшет", "app": "Переглядач PDF", "perm": "Камера"}, {"id": 15, "job": "Працівник коледжу", "org": "Навчальний центр «Поступ»", "doc": "Звіт про підготовку матеріалів", "original": "Навчальний центр «Поступ» | Звіт про підготовку матеріалів №115\nГрупа: 18\nНавчальний документ, без персональних даних.", "altered": "Навчальний центр «Поступ» | Звіт про підготовку матеріалів №115\nГрупа: 19\nНавчальний документ, без персональних даних.", "host": "work-15.example.invalid", "case": 2, "cert": 2, "old": false, "device": "Незнайомий ноутбук", "app": "Нотатник", "perm": "Контакти"}], qs=new URLSearchParams(location.search);
+const demo=qs.get('demo')==='1';
+const demoId=Number(qs.get('variant'));const v=demo&&demoId>=1&&demoId<=15?V[demoId-1]:V[TeacherPracticalBridge.random32(new Uint32Array(1))[0]%15];
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const enc=new TextEncoder(), hex=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+let done=false,resultData=null; const PLATFORM='https://teacher-platform.a-raionesu.workers.dev';
+function set(id,t){$(id).textContent=t}
+function val(id){return $(id).value}
+function label(id){const e=$(id);return e.options[e.selectedIndex]?.textContent||''}
+function choices(id,title,opts){const lab=document.createElement('label');lab.htmlFor=id;lab.textContent=title;const s=document.createElement('select');s.id=id;const ph=document.createElement('option');ph.value='';ph.textContent='— Оберіть —';s.append(ph);opts.forEach(([x,y])=>{const o=document.createElement('option');o.value=x;o.textContent=y;s.append(o)});const wrap=document.createElement('div');wrap.append(lab,s);$('fields').append(wrap)}
+let journalConfirmed=false;
+function save(content){const blob=new Blob([TeacherPracticalBridge.decorate(content)],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Кібербезпека_'+LESSON+'_звіт_'+v.id+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function finalise(criteria,answers){
+  if(done)return;
+  let name=val('name').trim(),reason=val('notes').trim();
+  if(name.length<3||reason.length<20){set('status','Вкажіть ПІБ (щонайменше 3 символи) та власне обґрунтування (щонайменше 20 символів).');return}
+  if(demo){set('status','Демонстраційний режим для вчителя. Для оцінювання відкрийте адресу без параметрів demo.');return}
+  done=true;const score=criteria.filter(c=>c[1]).length;
+  resultData={variant:String(v.id)+' · '+v.job,score,max:8,answers:[['ПІБ',name],...answers,...criteria.map(([k,b])=>[k,b?'1 бал':'0 балів'])],notes:reason};
+  const li=criteria.map(([k,b])=>'<li>'+esc(k)+' — '+(b?'1 бал':'0 балів')+'</li>').join('');
+  $('status').innerHTML='<strong>Автоматичний результат: '+score+'/8.</strong><br>Викладач перевіряє пояснення окремо (до 4 балів).<ul>'+li+'</ul>';
+  document.querySelectorAll('input,select,textarea,button').forEach(el=>{if(!['report','send'].includes(el.id))el.disabled=true});
+  $('report').disabled=false;$('send').disabled=!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy);if(TeacherPracticalBridge.embedded){$('send').textContent='Надіслати роботу';set('sendstatus','Після підтвердження збереження в журналі стане доступним HTML-звіт.')}
+  $('report').onclick=()=>save('<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт уроку '+LESSON+'</title><style>body{font:16px Arial;max-width:950px;margin:24px auto;padding:18px;color:#12324b}h1,h2{color:#087e81}th,td{border:1px solid #aac0c5;padding:9px;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}table{width:100%;border-collapse:collapse;table-layout:fixed}th{width:32%}p{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Основи кібербезпеки · Урок '+LESSON+'</h1><p>ПІБ: '+esc(name)+'\nВаріант: '+v.id+' · '+esc(v.job)+'\nПідприємство: '+esc(v.org)+'</p><h2>Результат: '+score+'/8 автоматично + до 4 вручну</h2><table>'+answers.map(([k,z])=>'<tr><th>'+esc(k)+'</th><td>'+esc(z)+'</td></tr>').join('')+'</table><h2>Перевірка критеріїв</h2><ul>'+li+'</ul><h2>Власне пояснення</h2><p>'+esc(reason)+'</p><p>Навчальні дані; жодних справжніх секретних ключів, паролів чи мережевих параметрів.</p></html>');
+  $('send').onclick=async()=>{if($('send').disabled||journalConfirmed)return;$('send').disabled=true;set('sendstatus','Зберігаю роботу в електронному журналі…');try{const ack=await TeacherPracticalBridge.submit(resultData);if(ack.confirmed){journalConfirmed=true;$('report').disabled=false;set('sendstatus','Роботу збережено в журналі. Тепер завантажте HTML-звіт і додайте його в Google Classroom.')}else{set('sendstatus','Повідомлення передано у вікно журналу. Збереження не підтверджено цією сторінкою.')}}catch(error){set('sendstatus',error?.message||'Збереження не підтверджено. Повторіть здачу.');$('send').disabled=false}};
+}
+set('variant','Варіант '+v.id+' · '+v.job);set('org',v.org+' · '+v.doc);
+if(TeacherPracticalBridge.embedded){set('sendstatus','Після підтвердження збереження в журналі стане доступним HTML-звіт.')}else if(!TeacherPracticalBridge.legacy)set('sendstatus','Передавання в журнал доступне, якщо тренажер відкрито з платформи викладача.');
+if(demo)set('demo','ДЕМОНСТРАЦІЯ — не оцінюється');
+
+const mode=v.old?'wpa2':'wpa3';
+set('context','Уявіть, що '+v.job.toLowerCase()+' працює з документом «'+v.doc+'» на домашньому пристрої. Гість потребує лише доступу до Інтернету, але не до робочих файлів. '+(v.old?'У моделі є старий пристрій, який підтримує тільки WPA2-AES. Режим змішаної сумісності не підтримується.':'Усі пристрої моделі підтримують WPA3-Personal.')); 
+set('router','Режим захисту: '+['застарілий WPA/TKIP','WEP (застарілий)','застарілий змішаний WPA/WPA2'][v.case]+'\nОблікові дані адміністратора: '+['заводські','коротка парольна фраза','повторює пароль пошти'][v.id%3]+'\nПароль Wi-Fi: '+['повторює пароль адміністратора','надто короткий','відомий відвідувачам основної мережі'][v.id%3]+'\nГостьова мережа: '+(v.id%2?'вимкнена':'доступ до робочих ресурсів дозволено')+'\nWPS: увімкнено\nВіддалена панель: доступна\nБрандмауер: вимкнено\nОновлення: доступне у виробника\nПристрої: робочий ноутбук; телефон власника; '+v.device);
+set('phone','Блокування: '+['відсутнє','коротка передбачувана послідовність','легко вгадуваний PIN'][v.case]+'\nОС: є оновлення\nЗастосунок «'+v.app+'» просить дозвіл «'+v.perm+'» без потреби\nЗахист на випадок втрати: не налаштовано');
+const f=[
+['wifi','1. Режим шифрування Wi-Fi',[['wpa3','WPA3-Personal'],['wpa2','WPA2-Personal AES'],['wep','WEP'],['open','Без шифрування']],mode],
+['credentials','2. Облікові дані (політика)',[['same','Один пароль для Wi-Fi й адміністратора'],['factory','Залишити заводський пароль'],['unique','Окремі унікальні довгі парольні фрази'],['short','Короткі повторювані паролі']],'unique'],
+['guest','3. Гостьове підключення',[['main','Видати доступ до основної мережі'],['isolate','Увімкнути ізольовану гостьову мережу з окремим паролем'],['open','Зробити основну мережу відкритою'],['allow','Дозволити гостям доступ до робочих ресурсів']],'isolate'],
+['services','4. WPS, віддалене керування, брандмауер',[['safe','WPS вимкнути, віддалену панель вимкнути, брандмауер увімкнути'],['all','Залишити всі додаткові функції увімкненими'],['off','Вимкнути брандмауер'],['remote','Відкрити віддалену панель для всіх']],'safe'],
+['updates','5. Прошивка роутера й ОС смартфона',[['vendor','Встановити схвалені виробником оновлення через штатні засоби'],['skip','Відкласти всі оновлення назавжди'],['file','Встановити файл невідомого походження'],['off','Заборонити автоматичну перевірку оновлень']],'vendor'],
+['devices','6. Невідомий пристрій: «'+v.device+'»',[['trust','Одразу вважати пристрій надійним'],['accuse','Вважати кожен незнайомий запис доказом зламу'],['verify','Звірити з власником і пристроями; за підтвердженої сторонньої присутності обмежити доступ та змінити Wi-Fi пароль'],['scan','Проводити дії з чужим пристроєм без дозволу']],'verify'],
+['permissions','7. Мобільний захист: «'+v.app+'» і дозвіл «'+v.perm+'»',[['full','Дозволити все й не налаштовувати блокування'],['least','Відхилити зайвий дозвіл, налаштувати довгий PIN/код або пароль, біометрію за потреби'],['no','Не блокувати телефон, але заборонити всі додатки'],['perm','Дозволити непотрібний доступ до даних']],'least'],
+['loss','8. Підготовка на випадок втрати смартфона',[['safe','Налаштувати офіційну функцію пошуку, спосіб відновлення акаунта і резервні копії'],['erase','Заздалегідь стерти всі файли'],['none','Нічого не налаштовувати'],['publish','Опублікувати пароль акаунта для допомоги']],'safe']
+];
+f.forEach(([id,t,o])=>choices(id,t,o)); 
+set('prompt','Поясніть, чому обрали саме цей стандарт Wi-Fi, як розмежували гостей і основну мережу, як перевіряєте невідомий пристрій та що робитимете, якщо смартфон втрачено. Не описуйте справжні паролі.');
+function preview(){set('preview',f.map(([id,t])=>t+'\n→ '+(val(id)?label(id):'Ще не визначено')).join('\n\n'))}
+$('fields').addEventListener('change',preview);preview();
+$('finish').onclick=()=>finalise(f.map(([id,t,o,k])=>[t,val(id)===k]),[['Сумісність',v.old?'Старий пристрій: WPA2-AES; змішаний режим недоступний':'Усі пристрої підтримують WPA3'],['Початковий роутер',$('router').textContent],['Початковий телефон',$('phone').textContent],...f.map(([id,t])=>[t,val(id)?label(id):'Не вибрано'])]);
+</script></body></html>
