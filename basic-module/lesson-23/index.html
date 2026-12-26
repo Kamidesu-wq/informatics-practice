@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="uk">
+<head><meta charset="utf-8"><meta name="teacher-platform-embed" content="v2">
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+<script>
+window.TPBasicUI=Object.freeze({
+  freeze(root=document){const a=[...root.querySelectorAll('input,select,textarea,button')].map(el=>[el,el.disabled]);for(const [el] of a)el.disabled=true;return ()=>{for(const [el,d] of a)el.disabled=d}},
+  status(receipt){return receipt.confirmed?'Здано. Результат збережено в журналі. Завантажте HTML-звіт і, якщо вимагається, прикріпіть у Google Classroom.':'Повідомлення надіслано у вікно платформи. Перевірте зарахування на платформі.'}
+});
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Урок 23. Робота з даними таблиці</title>
+<style>
+:root{--navy:#142b43;--teal:#087e83;--bg:#f3f7f8;--line:#c5d9dd;--text:#203b50;--white:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.55}header{background:var(--navy);color:white;border-bottom:6px solid var(--teal);padding:22px max(16px,calc((100vw - 1060px)/2));}header small{color:#bce7e5;font-weight:700;letter-spacing:.06em}h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:.4rem 0 0;line-height:1.2}h2{font-size:1.35rem;margin:0 0 .6rem}h3{font-size:1.1rem;margin:.2rem 0}p{margin:.5rem 0 1rem}main{max-width:1080px;margin:20px auto;padding:0 14px 48px}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px #142b4309}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-weight:650}input,select,textarea{display:block;width:100%;font:inherit;margin-top:6px;border:1px solid #91aeb7;border-radius:7px;padding:10px;color:var(--text);background:#fff;min-height:45px}textarea{resize:vertical;min-height:150px}button{background:var(--teal);color:white;border:0;padding:13px 18px;font:inherit;font-weight:700;border-radius:8px;cursor:pointer;min-height:45px}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:#eaf4f4;color:var(--navy);border:1px solid var(--line)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e0aa34;outline-offset:2px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;min-width:460px}th,td{text-align:left;padding:10px;border-bottom:1px solid #d8e3e5;vertical-align:top}th{background:var(--teal);color:white;white-space:nowrap}tbody tr:nth-child(even){background:#f0f6f7}tr.mark{background:#d6eee0!important;font-weight:700}td.num{text-align:right;font-variant-numeric:tabular-nums}#stepProgress{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:10px 0 16px}.step{background:#dce8e9;color:#46616c;min-height:8px;border-radius:5px}.step.active{background:#087e83}.step.ok{background:#26945d}.step.bad{background:#bd5d52}.msg{padding:12px 14px;border-radius:8px;margin:.7rem 0;background:#e8f5f4;border-left:4px solid var(--teal)}.success{background:#e6f5eb;border-color:#26945d}.error{background:#fff0ed;border-color:#b64637}.muted{color:#56727d;font-size:.9rem}.score{font-size:1.8rem;font-weight:800;color:var(--teal)}[hidden]{display:none!important}.required{color:#a02525}#confirm{margin-top:10px}ol{padding-left:1.4rem}footer{color:#56727d;text-align:center;font-size:.85rem;padding:6px 16px}@media(max-width:620px){.grid{grid-template-columns:1fr}.panel{padding:14px}button{width:100%}th,td{padding:8px}main{margin-top:14px}}
+</style>
+</head>
+<body><header><small>ІНФОРМАТИКА / РОЗДІЛ 3 / УРОК 23</small><h1>Практична робота. Робота з даними таблиці</h1></header>
+<main>
+<section id="welcome" class="panel"><h2>Отримайте індивідуальний варіант</h2><p>У готовій таблиці виконайте 8 простих операцій. Автоматична оцінка — до 8 балів, викладач додає до 4 балів.</p>
+<form id="identity"><div class="grid"><label>Прізвище та ім’я <span class="required">*</span><input id="student" required maxlength="100" autocomplete="name" placeholder="Наприклад, Петренко Олена"></label><label>Група <span class="required">*</span><input id="group" required maxlength="30" placeholder="Наприклад, 21"></label></div><div class="actions"><button type="submit">Отримати варіант</button></div></form><p class="muted">Виконуйте роботу через платформу викладача. Після завершення збережіть HTML-звіт для Google Classroom.</p></section>
+<section id="work" hidden>
+<div class="panel"><h2 id="variantTitle"></h2><p id="who" class="muted"></p><div id="stepProgress" aria-label="Виконання восьми етапів"></div><p id="progressLabel"></p><h3 id="taskTitle"></h3><p id="taskText"></p><form id="taskForm"><div id="taskFields" class="grid"></div><div class="actions"><button type="submit" id="applyBtn">Виконати й перевірити</button></div></form><div id="feedback" class="msg" role="status" hidden></div><div class="actions"><button id="next" hidden>Наступний етап</button></div></div>
+<div class="panel"><h2 id="tableTitle"></h2><p id="tableStatus" class="muted"></p><div class="table-wrap"><table id="dataTable"><thead><tr><th>Код</th><th>Назва</th><th>Кількість</th><th>Ціна, грн</th></tr></thead><tbody></tbody></table></div><p class="muted">Навчальні дані. Кожен рядок — один запис; код є унікальним.</p></div>
+</section>
+<section id="finish" class="panel" hidden><h2>Висновок і здавання роботи</h2><p id="score" class="score"></p><p>Напишіть висновок своїми словами (орієнтовно 5–7 речень), використовуючи назви та значення саме зі свого варіанта. Дайте відповіді на запитання:</p>
+<ol><li>Яка таблиця була у вашому варіанті та для чого вона призначена?</li><li>Який запис ви додали, які значення редагували та який запис видалили?</li><li>За якими полями і в якому напрямі сортували записи?</li><li>Який запис шукали і як його знайшли?</li><li>Яку умову фільтра застосували й які записи відобразилися?</li><li>Чим фільтрування відрізняється від пошуку?</li><li>Як такі дії можуть допомогти у вашій майбутній професії?</li></ol>
+<form id="finishForm"><label>Ваш висновок <span class="required">*</span><textarea id="conclusion" required maxlength="4000" placeholder="У моєму варіанті була таблиця…"></textarea></label><div class="actions"><button type="submit" id="submitResult">Надіслати результат на платформу</button><button type="button" id="download" class="secondary">Зберегти HTML-звіт</button></div></form><div id="sendStatus" class="msg" role="status" hidden></div><p class="muted">Переконайтеся, що платформа прийняла результат. Збережений HTML-файл прикріпіть до завдання в Google Classroom.</p></section>
+</main><footer>Навчальна модель СКБД. Дані в таблицях умовні.</footer>
+<script>
+'use strict';
+const themes=[
+['Автомеханік — запасні частини','Запасні частини','Масляний фільтр|Повітряний фільтр|Свічка запалювання|Ремінь генератора|Гальмівні колодки|Підшипник|Прокладка|Запобіжник|Щітка склоочисника'],
+['Автомеханік — витратні матеріали','Матеріали СТО','Моторна олива|Антифриз|Гальмівна рідина|Мастило|Очищувач|Герметик|Серветки|Рукавички|Засіб для миття'],
+['Водій — оснащення автомобіля','Оснащення автомобіля','Аптечка|Жилет|Домкрат|Компресор|Трос|Ліхтар|Манометр|Рукавички|Скребок'],
+['Водій — облік матеріалів','Матеріали автопарку','Каністри|Олива|Омивач скла|Щітки|Ганчірки|Килимки|Лампи|Запобіжники|Хомути'],
+['Зварник — витратні матеріали','Зварювальні матеріали','Електроди|Зварювальний дріт|Керамічне сопло|Контактний наконечник|Диск відрізний|Диск шліфувальний|Щітка металева|Крейда|Затискач'],
+['Зварник — оснащення','Оснащення майстерні','Маска|Краги|Щиток|Магнітний кутник|Молоток|Кліщі|Струбцина|Кутник|Штангенциркуль'],
+['Робітник з ремонту будинків — кріплення','Кріпильні вироби','Шурупи|Дюбелі|Анкери|Гвинти|Гайки|Шайби|Цвяхи|Кутники|Саморізи'],
+['Робітник з ремонту будинків — оздоблення','Оздоблювальні матеріали','Шпаклівка|Ґрунтовка|Фарба|Шпалери|Клей|Плитка|Затирка|Герметик|Профіль'],
+['Робітник з ремонту будинків — інструмент','Ремонтний інструмент','Молоток|Шпатель|Рівень|Рулетка|Валик|Кисть|Стамеска|Пасатижі|Ніж'],
+['Оформлювач вітрин — матеріали','Матеріали оформлення','Пінокартон|Кольоровий папір|Плівка|Тканина|Клей|Стрічка|Декоративний шнур|Пластик|Картон'],
+['Оформлювач вітрин — декор','Декор вітрин','Підставка|Рама|Табличка|Світлодіодна стрічка|Гірлянда|Тримач|Кошик|Декоративна панель|Сітка'],
+['Оформлювач приміщень — інструмент','Інструменти оформлення','Ножиці|Лінійка|Різак|Малярна стрічка|Пензель|Скоби|Степлер|Маркер|Клейовий пістолет'],
+['Монтажник відновлюваної енергетики — комплектуючі','Комплектуючі сонячної установки','Кабель|Роз’єм|Клема|Кріплення|Запобіжник|Коробка|Хомут|Профіль|Затискач'],
+['Монтажник відновлюваної енергетики — інструмент','Монтажний інструмент','Викрутка|Ключ|Мультиметр|Кусачки|Кліщі|Рулетка|Рівень|Маркер|Стрипер'],
+['Монтажник електрообладнання — матеріали','Електроматеріали','Розетка|Вимикач|Кабель|Автомат|Клемник|Ізоляційна стрічка|Коробка|Гофра|Світильник'],
+['Оператор поштового зв’язку — пакування','Пакувальні матеріали','Конверт|Коробка мала|Коробка середня|Пакет|Скотч|Етикетка|Плівка|Наповнювач|Шпагат'],
+['Оператор поштового зв’язку — канцелярія','Канцелярія відділення','Ручка|Маркер|Блокнот|Папір|Файл|Папка|Скріпки|Наліпки|Ножиці'],
+['Оператор поштового зв’язку — товари відділення','Товари поштового відділення','Листівки|Марки|Конверти|Пакети|Календарі|Блокноти|Папір|Наліпки|Ручки'],
+['Обліковець бухгалтерських даних — матеріали','Офісні матеріали','Папір А4|Папки|Файли|Ручки|Скріпки|Блокноти|Степлери|Калькулятори|Реєстратори'],
+['Обліковець бухгалтерських даних — інвентар','Інвентар офісу','Клавіатура|Миша|Підставка|Подовжувач|Лампа|Кошик|Органайзер|Лоток|Калькулятор'],
+['Торгівля — продукти','Товари магазину','Хліб|Молоко|Сир|Чай|Кава|Макарони|Крупа|Печиво|Сік'],
+['Торгівля — господарські товари','Господарські товари','Губка|Серветка|Мило|Щітка|Пакети|Рукавички|Відро|Совок|Швабра'],
+['Торгівля — канцелярські товари','Канцелярські товари','Зошит|Олівець|Ручка|Лінійка|Гумка|Альбом|Фломастери|Папка|Клей'],
+['Склад — інвентар','Складський інвентар','Контейнер|Короб|Піддон|Маркер|Етикетка|Стрічка|Стяжка|Рукавички|Плівка'],
+['Торгівля — товари для дому','Товари для дому','Лампа|Килимок|Чашка|Тарілка|Рушник|Підставка|Гачок|Контейнер|Органайзер']
+];
+const $=id=>document.getElementById(id), norm=v=>String(v).trim().toLocaleLowerCase('uk-UA'), esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), money=v=>Number(v).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fields=[['code','Код'],['name','Назва'],['qty','Кількість'],['price','Ціна, грн']];
+let variant,rows=[],step=0,checks=[],profile=null,context=null,sort=null,highlight=null,filter=null,locked=false,finalSnapshot=null,sent=false;
+function randomVariant(){return 1+Math.floor(TeacherPracticalBridge.random()*themes.length)}
+function makeVariant(v){const [profession,tableName,namesStr]=themes[v-1], names=namesStr.split('|'), prefix=v*100;const start=names.slice(0,8).map((name,i)=>({code:prefix+i+1,name,qty:[12,5,23,8,17,10,31,3][(i+v)%8],price:25+(i*37+v*13)%170+(i%2)*.5}));return {profession,tableName,start,add:{code:prefix+9,name:names[8],qty:14+v%6,price:75+v*3.5},qtyTarget:start[1].code,qtyValue:22+v%7,priceTarget:start[3].code,priceValue:199.5+v*2,deleteTarget:start[5].code,searchTarget:start[6],threshold:12};}
+const titles=['Додайте запис','Змініть кількість','Змініть ціну','Видаліть запис','Сортування за зростанням','Сортування за спаданням','Знайдіть запис','Застосуйте фільтр'];
+function getTasks(){const a=context.add;return [
+'Додайте новий запис: код '+a.code+', назва «'+a.name+'», кількість '+a.qty+', ціна '+money(a.price)+' грн.',
+'Оберіть запис із кодом '+context.qtyTarget+' та змініть кількість на '+context.qtyValue+'.',
+'Оберіть запис із кодом '+context.priceTarget+' та змініть ціну на '+money(context.priceValue)+' грн.',
+'Видаліть запис із кодом '+context.deleteTarget+'.',
+'Відсортуйте таблицю за полем «Кількість» за зростанням.',
+'Відсортуйте таблицю за полем «Ціна, грн» за спаданням.',
+'Знайдіть запис за назвою «'+context.searchTarget.name+'».',
+'Покажіть лише записи, у яких кількість більша за '+context.threshold+'.'
+];}
+function drawTable(){let view=rows.slice();if(sort){const {field,dir}=sort;view.sort((a,b)=>(typeof a[field]==='number'?a[field]-b[field]:a[field].localeCompare(b[field],'uk'))*(dir==='asc'?1:-1));}if(filter)view=view.filter(r=>filter.op==='gt'?r[filter.field]>filter.value:filter.op==='gte'?r[filter.field]>=filter.value:filter.op==='lt'?r[filter.field]<filter.value:r[filter.field]===filter.value);$('dataTable').tBodies[0].innerHTML=view.map(r=>'<tr'+(highlight!==null&&highlight===r.code?' class="mark"':'')+'><td>'+r.code+'</td><td>'+esc(r.name)+'</td><td class="num">'+r.qty+'</td><td class="num">'+money(r.price)+'</td></tr>').join('');$('tableStatus').textContent='Показано '+view.length+' з '+rows.length+' записів.'+(sort?' Сортування: '+fields.find(f=>f[0]===sort.field)[1]+', '+(sort.dir==='asc'?'за зростанням':'за спаданням')+'.':'')+(filter?' Фільтр: '+fields.find(f=>f[0]===filter.field)[1]+' '+({gt:'>',gte:'≥',lt:'<',eq:'='}[filter.op])+' '+filter.value+'.':'')+(highlight!==null?' Знайдено код '+highlight+'.':'');}
+function inp(id,label,type='text',extra=''){return '<label>'+label+'<input id="'+id+'" type="'+type+'" required '+extra+'></label>'}
+function sel(id,label,opts){return '<label>'+label+'<select id="'+id+'" required><option value="">Оберіть...</option>'+opts.map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join('')+'</select></label>'}
+function rowOptions(){return rows.slice().sort((a,b)=>a.code-b.code).map(r=>[r.code,r.code+' — '+r.name])}
+function renderStage(){locked=false;highlight=null;filter=null;$('taskTitle').textContent=titles[step];$('taskText').textContent=getTasks()[step];$('progressLabel').textContent='Етап '+(step+1)+' із 8 · '+checks.filter(x=>x.ok).length+' / 8 балів';$('stepProgress').innerHTML=titles.map((t,i)=>'<div class="step '+(i<checks.length?(checks[i].ok?'ok':'bad'):i===step?'active':'')+'" title="'+esc(t)+'"></div>').join('');$('feedback').hidden=true;$('next').hidden=true;$('taskForm').hidden=false;$('applyBtn').disabled=false;
+let html='';if(step===0)html=inp('code','Код','number','min="1" step="1"')+inp('name','Назва','text','maxlength="100"')+inp('qty','Кількість','number','min="0" step="1"')+inp('price','Ціна, грн','number','min="0" step="0.01"');else if(step===1||step===2)html=sel('record','Запис',rowOptions())+inp('value',step===1?'Нова кількість':'Нова ціна, грн','number',step===1?'min="0" step="1"':'min="0" step="0.01"');else if(step===3)html=sel('record','Запис для видалення',rowOptions());else if(step===4||step===5)html=sel('field','Поле',fields)+sel('direction','Напрям',[['asc','За зростанням'],['desc','За спаданням']]);else if(step===6)html=sel('field','Поле пошуку',[['code','Код'],['name','Назва']])+inp('query','Шукати');else html=sel('field','Числове поле',[['qty','Кількість'],['price','Ціна, грн']])+sel('op','Умова',[['gt','Більше (>)'],['gte','Більше або дорівнює (≥)'],['lt','Менше (<)'],['eq','Дорівнює (=)']])+inp('value','Значення','number','step="0.01"');$('taskFields').innerHTML=html;drawTable();}
+$('identity').addEventListener('submit',e=>{e.preventDefault();const student=$('student').value.trim(), group=$('group').value.trim();if(!student||!group){alert('Введіть прізвище, ім’я та групу.');return}profile={student,group};variant=randomVariant();context=makeVariant(variant);rows=context.start.map(r=>({...r}));$('welcome').hidden=true;$('work').hidden=false;$('variantTitle').textContent='Варіант '+variant+' · '+context.profession;$('who').textContent=student+' · Група '+group;$('tableTitle').textContent='Таблиця «'+context.tableName+'»';renderStage();});
+$('taskForm').addEventListener('submit',e=>{e.preventDefault();if(locked)return;let ok=false,answer='',expected='',task=getTasks()[step];const val=id=>$(id).value, num=id=>Number(val(id)), label=f=>fields.find(x=>x[0]===f)[1];if(step===0){let r={code:num('code'),name:val('name').trim(),qty:num('qty'),price:num('price')},a=context.add;ok=r.code===a.code&&norm(r.name)===norm(a.name)&&r.qty===a.qty&&Math.abs(r.price-a.price)<.0001&&!rows.some(x=>x.code===r.code);answer=r.code+'; '+r.name+'; '+r.qty+'; '+money(r.price)+' грн';expected=a.code+'; '+a.name+'; '+a.qty+'; '+money(a.price)+' грн';if(ok){rows.push(r);highlight=r.code}}
+else if(step===1||step===2){const id=num('record'),v=num('value'),field=step===1?'qty':'price',target=step===1?context.qtyTarget:context.priceTarget,ev=step===1?context.qtyValue:context.priceValue;ok=id===target&&Math.abs(v-ev)<.0001;answer='Код '+id+': '+(field==='price'?money(v)+' грн':v);expected='Код '+target+': '+(field==='price'?money(ev)+' грн':ev);if(ok){rows.find(r=>r.code===id)[field]=v;highlight=id}}
+else if(step===3){const id=num('record');ok=id===context.deleteTarget;answer='Код '+id;expected='Код '+context.deleteTarget;if(ok)rows=rows.filter(r=>r.code!==id)}
+else if(step===4||step===5){const field=val('field'),dir=val('direction');ok=step===4?field==='qty'&&dir==='asc':field==='price'&&dir==='desc';answer=label(field)+', '+(dir==='asc'?'за зростанням':'за спаданням');expected=step===4?'Кількість, за зростанням':'Ціна, грн, за спаданням';if(ok)sort={field,dir}}
+else if(step===6){const f=val('field'),q=val('query').trim();ok=f==='name'&&norm(q)===norm(context.searchTarget.name);answer=label(f)+': «'+q+'»';expected='Назва: «'+context.searchTarget.name+'»';if(ok)highlight=context.searchTarget.code}
+else {const f=val('field'),op=val('op'),v=num('value');ok=f==='qty'&&op==='gt'&&v===context.threshold;answer=label(f)+' '+({gt:'>',gte:'≥',lt:'<',eq:'='}[op])+' '+v;expected='Кількість > '+context.threshold;if(ok)filter={field:f,op,value:v};}
+checks.push({task,answer,expected,ok});locked=true;$('applyBtn').disabled=true;for(const el of $('taskFields').querySelectorAll('input,select'))el.disabled=true;$('feedback').className='msg '+(ok?'success':'error');$('feedback').textContent=ok?'Правильно! +1 бал. Перегляньте результат у таблиці.':'0 балів. Правильна дія: '+expected+'. Неправильну операцію не збережено, тому ви можете виконувати наступний етап.';$('feedback').hidden=false;$('next').textContent=step===7?'Перейти до висновку':'Наступний етап';$('next').hidden=false;$('stepProgress').children[step].className='step '+(ok?'ok':'bad');$('progressLabel').textContent='Етап '+(step+1)+' із 8 · '+checks.filter(x=>x.ok).length+' / 8 балів';drawTable();});
+$('next').addEventListener('click',()=>{if(step<7){step++;renderStage();$('taskTitle').scrollIntoView({block:'nearest'});}else{$('finish').hidden=false;$('taskForm').hidden=true;$('next').hidden=true;$('score').textContent='Автоматична оцінка: '+checks.filter(x=>x.ok).length+' / 8';$('finish').scrollIntoView({behavior:'smooth'});}});
+function sendPracticalResult(result){return TeacherPracticalBridge.submit(result)}
+function snapshot(){if(checks.length!==8)throw Error('Виконайте всі етапи.');const conclusion=$('conclusion').value.trim();if(!conclusion)throw Error('Напишіть висновок.');if(finalSnapshot)return finalSnapshot;return {profile:{...profile},variant:String(variant),profession:context.profession,table:context.tableName,score:checks.filter(c=>c.ok).length,max:8,checks:checks.map(c=>({...c})),rows:rows.map(r=>({...r})),sort:sort?{...sort}:null,filter:filter?{...filter}:null,answers:checks.map((c,i)=>[String(i+1)+'. '+c.task,c.answer+' ('+(c.ok?'1 бал':'0 балів')+')']),notes:conclusion,created:new Date().toISOString()};}
+function status(message,error=false){$('sendStatus').textContent=message;$('sendStatus').className='msg '+(error?'error':'success');$('sendStatus').hidden=false}
+let confirmed23=false,busy23=false;
+if(TeacherPracticalBridge.embedded){$('submitResult').textContent='Здати роботу';$('download').disabled=true;}
+$('finishForm').addEventListener('submit',async e=>{e.preventDefault();if(sent||busy23)return;let release;try{const snap=snapshot();finalSnapshot=snap;busy23=true;release=TPBasicUI.freeze();status('Зберігаємо роботу в журналі…');const receipt=await sendPracticalResult(snap);release();confirmed23=receipt.confirmed;sent=true;finalSnapshot=snap;$('conclusion').disabled=true;$('submitResult').disabled=true;$('download').disabled=false;status(TPBasicUI.status(receipt));}catch(err){release?.();$('download').disabled=false;status(err.message+(TeacherPracticalBridge.embedded?'':' Ви можете зберегти звіт, але це не є підтвердженням надсилання на платформу.'),true)}finally{busy23=false}});
+$('download').addEventListener('click',()=>{try{const s=snapshot();let view=s.rows.slice();if(s.sort)view.sort((a,b)=>(typeof a[s.sort.field]==='number'?a[s.sort.field]-b[s.sort.field]:String(a[s.sort.field]).localeCompare(String(b[s.sort.field]),'uk'))*(s.sort.dir==='asc'?1:-1));const filt=s.filter?view.filter(r=>s.filter.op==='gt'?r[s.filter.field]>s.filter.value:s.filter.op==='gte'?r[s.filter.field]>=s.filter.value:s.filter.op==='lt'?r[s.filter.field]<s.filter.value:r[s.filter.field]===s.filter.value):null;
+const dataTable=arr=>'<table><thead><tr><th>Код</th><th>Назва</th><th>Кількість</th><th>Ціна, грн</th></tr></thead><tbody>'+arr.map(r=>'<tr><td>'+r.code+'</td><td>'+esc(r.name)+'</td><td>'+r.qty+'</td><td>'+money(r.price)+'</td></tr>').join('')+'</tbody></table>';
+const report='<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт практичної роботи, урок 23</title><style>body{font-family:Arial,sans-serif;max-width:950px;margin:28px auto;padding:0 16px;color:#203b50;line-height:1.55}h1,h2{color:#142b43}table{border-collapse:collapse;width:100%;margin:12px 0;overflow-wrap:anywhere}th,td{border:1px solid #b9d2d5;padding:8px;text-align:left;vertical-align:top}th{background:#087e83;color:white} .pass{color:#176a36}.fail{color:#9a3022} .notes{white-space:pre-wrap} @media(max-width:640px){body{font-size:14px}th,td{padding:5px}}@media print{body{margin:0}tr{break-inside:avoid}}</style><h1>Практична робота. Робота з даними таблиці</h1><p><b>Урок:</b> 23<br><b>Прізвище та ім’я:</b> '+esc(s.profile.student)+'<br><b>Група:</b> '+esc(s.profile.group)+'<br><b>Варіант:</b> '+s.variant+' — '+esc(s.profession)+'<br><b>Таблиця:</b> '+esc(s.table)+'<br><b>Дата й час:</b> '+esc(new Date(s.created).toLocaleString('uk-UA'))+'<br><b>Статус:</b> '+(confirmed23?'Результат збережено в журналі.':sent?'Результат передано у вікно платформи; приймання перевіряє студент.':'Звіт збережено без надсилання на платформу.')+'</p><h2>Автоматична оцінка: '+s.score+' / '+s.max+' балів</h2><p>Викладач додає до 4 балів. Максимальна загальна оцінка — 12 балів.</p><h2>Результати виконання</h2><table><thead><tr><th>Завдання</th><th>Ваша дія</th><th>Правильна дія</th><th>Бал</th></tr></thead><tbody>'+s.checks.map(c=>'<tr><td>'+esc(c.task)+'</td><td>'+esc(c.answer)+'</td><td>'+esc(c.expected)+'</td><td class="'+(c.ok?'pass':'fail')+'">'+(c.ok?'1':'0')+'</td></tr>').join('')+'</tbody></table><h2>Підсумкова таблиця</h2>'+dataTable(view)+(filt?'<h2>Результат фільтрування</h2><p>Кількість > '+s.filter.value+'. Показано '+filt.length+' з '+s.rows.length+' записів.</p>'+dataTable(filt):'')+'<h2>Висновок</h2><p class="notes">'+esc(s.notes)+'</p></html>';
+const blob=new Blob([TeacherPracticalBridge.decorate(report)],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Урок23_звіт_'+s.profile.student.replace(/[^\p{L}\p{N}]+/gu,'_')+'_варіант'+s.variant+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('HTML-звіт сформовано. Перевірте завантаження та додайте файл до Google Classroom.'+(sent?'':' Результат на платформу не надсилався.'),!sent);
+}catch(err){status(err.message,true)}});
+window.addEventListener('beforeunload',e=>{if(profile&&!sent){e.preventDefault();e.returnValue='';}});
+</script>
+</body></html>
