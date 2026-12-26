@@ -1,0 +1,202 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="teacher-platform-embed" content="v2"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ІІ курс · Урок 10 · Буклет</title><style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#203b50;background:#f3f7f8}header{background:#142b43;color:#fff;padding:22px max(16px,calc((100% - 1180px)/2));border-bottom:5px solid #087e83}h1{font-size:clamp(24px,4vw,36px);margin:.2em 0}h2{font-size:22px;color:#142b43;margin:.4em 0}h3{font-size:18px;margin:.6em 0}p{margin:.4em 0 1em}main{max-width:1180px;margin:auto;padding:14px}section,.card{background:white;border:1px solid #a9c7cc;border-radius:10px;margin-bottom:14px;padding:16px;min-width:0}.muted{color:#50697a;font-size:.88rem}fieldset{min-width:0;border:0;padding:0;margin:0}input,textarea,select,button{font:inherit;max-width:100%}label{display:block;font-weight:600;margin:.4em 0 .7em}input:not([type=checkbox]):not([type=radio]),textarea,select{display:block;width:100%;padding:8px;border:1px solid #8ca4ac;border-radius:5px;background:#fff;color:#142b43}input[type=color]{min-height:44px}textarea{resize:vertical}button{background:#087e83;color:white;border:0;padding:10px 15px;border-radius:6px;cursor:pointer;margin:.3em .2em .3em 0;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#e0eff0;color:#142b43}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.work{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:14px}.full{grid-column:1/-1}.pill{display:inline-block;padding:4px 8px;background:#e0eff0;color:#142b43;border-radius:4px;margin:2px;font-size:.85rem}.sel{background:#142b43!important;color:#fff!important}.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.panels button{margin:0;font-size:14px;min-width:0;padding:7px}.sidebar{display:flex;flex-wrap:wrap;gap:4px}.sidebar button{margin:0}.preview svg{display:block;width:100%;height:auto;background:white;border:1px solid #a9c7cc}.preview h3{margin:.6em 0 .4em}.score{font-size:28px;color:#087e83;font-weight:800}.checks{list-style:none;padding:0;margin:.4em 0}.checks li{padding:3px 0;border-bottom:1px solid #e0eff0;font-size:.9rem}.ok{color:#156441}.bad{color:#a43d35}.note{background:#e0eff0;padding:11px;border-radius:6px}.err{color:#a43d35}.foldcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.foldcols svg{max-width:260px;margin:auto}.foldcols h4{text-align:center;margin:3px}.small{font-size:.85rem}#foldDiagram{max-width:550px;margin:auto}.row{display:flex;flex-wrap:wrap;gap:4px}[hidden]{display:none!important}@media(max-width:780px){main{padding:8px}.work{grid-template-columns:1fr}.grid{gap:5px}section,.card{padding:12px}.preview{order:-1}.panels button{padding:8px 3px}input,textarea,select{font-size:16px}}*:focus-visible{outline:3px solid #d79445;outline-offset:2px}
+</style></head><body><header><div class="small">ІНФОРМАТИКА / ГРАФІЧНИЙ ДИЗАЙН / ІІ КУРС / УРОК 10</div><h1>Майстерня буклета</h1><div>Дві сторони аркуша · 6 панелей · Z-фальц · власний дизайн</div></header><main>
+<section id="start"><h2>Розпочніть роботу</h2><p>Ви отримаєте один із 15 навчальних варіантів. Створіть двосторонній буклет А4 із двома згинами «гармошкою». Зберігати чи встановлювати редактор не потрібно.</p><form id="startForm"><div class="grid"><label>Прізвище та ім’я<input id="student" required maxlength="100" autocomplete="name"></label><label>Група<input id="group" required maxlength="40"></label></div><button type="submit">Отримати варіант</button></form></section>
+<div id="work" hidden><section><h2 id="briefTitle"></h2><p id="briefText"></p><div class="note" id="briefHints"></div><p class="muted">Назва, пропозиції та зв’язок вигадані. Не додавайте реальних номерів, адрес чи особистих даних. Для контакту використайте, наприклад, demo@example.invalid (умовна навчальна адреса).</p></section>
+<form id="workForm"><fieldset id="actions"><div class="work"><div class="card"><h2>1 · Редактор панелей</h2><p class="small">Оберіть будь-яку з шести панелей. Зовнішня сторона A; зворотна сторона B після перевертання аркуша ліворуч-праворуч. A1 — обкладинка; B1 — задня панель.</p>
+<div class="panels" id="panelBtns"></div>
+<div class="grid">
+<label class="full">Призначення панелі<select id="role"><option value="">Оберіть роль</option></select></label>
+<label class="full">Заголовок<input id="heading" maxlength="34" placeholder="Короткий заголовок"></label>
+<label class="full">Текст<textarea id="body" rows="4" maxlength="150" placeholder="Сформулюйте власний стислий текст"></textarea></label>
+<label class="full">Умовний контакт (для B1)<input id="contact" maxlength="45" placeholder="demo@example.invalid"></label>
+<label class="full">Ілюстрація<select id="icon"><option value="">Без ілюстрації</option></select></label>
+<label>Вирівнювання<select id="align"><option value="start">Ліворуч</option><option value="middle">По центру</option><option value="end">Праворуч</option></select></label>
+<label>Макет<select id="layout"><option value="top">Ілюстрація зверху</option><option value="middle">Ілюстрація біля тексту</option><option value="bottom">Ілюстрація внизу</option></select></label>
+<label>Заголовок: <output id="sizeOut"></output><input type="range" min="4" max="10" step=".5" id="size"></label>
+<label>Поля, мм: <output id="marginOut"></output><input type="range" min="2" max="14" step="1" id="margin"></label>
+</div>
+<h2>2 · Палітра</h2><div class="grid"><label>Тло<input type="color" id="bg" value="#ffffff"></label><label>Текст<input type="color" id="fg" value="#243242"></label><label>Акцент<input type="color" id="accent" value="#087e83"></label><label>Обкладинка<select id="coverStyle"><option value="plain">Світла</option><option value="accent">Акцентна смуга</option><option value="accentfull">Акцентне тло</option></select></label></div><label><input id="guides" type="checkbox" checked> Показувати лінії згину і безпечні поля</label><button type="button" id="check" class="secondary">Перевірити макет</button>
+</div><div class="card preview" id="preview"><h2>Живий перегляд</h2><div class="sidebar"><button type="button" class="secondary sel" id="flat">Розгорнуто</button><button type="button" class="secondary" id="fold">Складання Z</button></div><div id="flatView"><h3>Сторона A · A1 / A2 / A3</h3><div id="sideA"></div><h3>Сторона B · B1 / B2 / B3</h3><div id="sideB"></div><p class="small">Після розвороту: A1 ↔ B3, A2 ↔ B2, A3 ↔ B1. Формат 297 × 210 мм; по 99 мм. Мітки допомагають редагувати, не входять до звіту.</p></div>
+<div id="foldView" hidden><p>Схема зверху показує два протилежні згини. Змінюйте ступінь складання. Нижче — справжні зовнішні поверхні макета, A1 та B1, коли буклет закрито.</p><label for="foldAmount">Ступінь складання: <output id="foldOut">0%</output><input type="range" id="foldAmount" min="0" max="100" value="0"></label><div id="foldDiagram"></div><div class="foldcols"><div><h4>Лицьова A1</h4><div id="front"></div></div><div><h4>Задня B1</h4><div id="back"></div></div></div><p class="note small">Обраний маршрут читання: A1 → A2 → A3 → B3 → B2 → B1. Це логічний маршрут цього макета, а не універсальний порядок усіх буклетів.</p></div><h3>Автоперевірка</h3><div id="liveScore" class="score">— / 8</div><ul id="liveChecks" class="checks"></ul><p class="muted">Ці критерії перевіряють форму. Зміст, професійна доречність і художня якість оцінює викладач.</p></div></div>
+<section><h2>3 · Контроль згинів і висновок</h2><label>Яка панель звороту лежить за A1?<select id="qfold" required><option value="">Оберіть</option><option value="B1">B1</option><option value="B2">B2</option><option value="B3">B3</option></select></label><label>Чому для Z-фальцу в цьому макеті можна взяти рівні панелі, а для внутрішнього загортання розміри погоджують із друкарнею?<textarea id="q1" required maxlength="800" rows="3"></textarea></label><label>Чому обрані саме така палітра та композиція? Які дві деталі допомагають аудиторії?<textarea id="notes" required maxlength="1000" rows="3"></textarea></label><button id="finish" type="submit">Завершити та перевірити роботу</button><p class="err" id="error" role="alert"></p></section></fieldset></form>
+<section id="result" hidden><h2>Результат</h2><div class="score" id="score"></div><ul id="checks" class="checks"></ul><p>Ще до 4 балів — за власний зміст, візуальну композицію, пояснення й висновок.</p><button id="send">Передати результат у журнал</button><button id="download">Зберегти HTML-звіт із двома сторонами</button><p id="delivery" role="status"></p><div class="note">Якщо є кнопка «Здати роботу», спочатку здайте роботу та дочекайтеся підтвердження. Потім збережіть оригінальний HTML-звіт саме з цієї майстерні та прикріпіть його до завдання Google Classroom. Не замінюйте оригінальний звіт звітом із журналу.</div></section></div></main>
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+
+<script>
+'use strict';
+const PLATFORM='https://teacher-platform.a-raionesu.workers.dev';
+const variants=[
+['Автосервіс','Навчальна майстерня «Рух»','Власники авто','підготовка до сезонного огляду','огляд, запис, рекомендації','car'],
+['Поштова справа','Пункт «Конверт»','Відправники посилок','підготовка відправлення','пакування, маркування, приймання','box'],
+['Зварювання','Майстерня «Іскра»','Відвідувачі виставки','виставка навчальних металевих виробів','призначення, матеріали, демонстрація','spark'],
+['Торгівля','Магазин «Полиця»','Покупці','тиждень сезонних товарів','групи товарів, вибір, допомога','bag'],
+['Громадське харчування','Кафе «Зерно»','Відвідувачі кафе','навчальна дегустація','напої, десерти, замовлення','cup'],
+['Облік','Клуб «Баланс»','Початківці в обліку','заняття з бюджетування','категорії витрат, план, підсумок','calc'],
+['Перукарська справа','Студія «Лінія»','Нові клієнти','тиждень догляду за волоссям','консультація, підбір, рекомендації','comb'],
+['Будівництво','Стенд «Модуль»','Гості майстерні','виставка зразків матеріалів','групи матеріалів, фактури, порівняння','brick'],
+['Флористика','Студія «Пелюстка»','Покупці композицій','виставка сезонних букетів','палітра, форми, догляд','flower'],
+['Транспорт','Клуб «Маршрут»','Учасники поїздки','навчальна екскурсія','зупинки, підготовка, орієнтування','bus'],
+['Пекарська справа','Пекарня «Колос»','Покупці хліба','демонстрація асортименту','види хліба, склад, пакування','bread'],
+['Бібліотека','Клуб «Сторінка»','Читачі','книжкова зустріч','теми, обговорення, добірка','book'],
+['Ремонт техніки','Майстерня «Контакт»','Власники пристроїв','навчальна консультація з догляду','огляд, підготовка, поради','phone'],
+['Поліграфія','Студія «Відбиток»','Замовники друку','демонстрація зразків поліграфії','папір, формати, підготовка файлів','print'],
+['Освіта','Клуб «Практика»','Абітурієнти','день відкритих майстерень','напрями, навички, відвідування','cap']];
+const icons={
+car:['Автомобіль','<path d="M15 58 L25 39 H75 L85 58 V76 H15 Z M26 76 V85 M74 76 V85 M26 62 H35 M65 62 H74 M25 39 L33 24 H67 L75 39"/>'],
+box:['Посилка','<path d="M14 31 L50 13 L86 31 V76 L50 94 L14 76 Z M14 31 L50 50 L86 31 M50 50 V94 M32 22 L69 40"/>'],
+spark:['Іскра','<path d="M50 10 L54 42 L86 26 L65 50 L91 64 L60 63 L50 90 L42 62 L10 72 L32 51 L16 20 L43 42 Z"/>'],
+bag:['Сумка','<path d="M23 34 H77 L87 90 H13 Z M37 34 V22 A13 13 0 0 1 63 22 V34"/>'],
+cup:['Чашка','<path d="M20 35 H70 V60 A25 25 0 0 1 20 60 Z M70 42 H82 A12 12 0 0 1 82 64 H68 M12 89 H85 M34 12 Q22 24 34 30 M54 12 Q42 24 54 30"/>'],
+calc:['Калькулятор','<rect x="18" y="10" width="64" height="80" rx="5"/><path d="M29 23 H71 V39 H29 Z M31 51 H41 M59 51 H69 M31 64 H41 M59 64 H69 M31 77 H41 M59 77 H69"/>'],
+comb:['Гребінець','<path d="M15 25 H85 V42 H15 Z M20 42 V80 M32 42 V80 M44 42 V80 M56 42 V80 M68 42 V80 M80 42 V80"/>'],
+brick:['Цегла','<path d="M10 20 H90 V80 H10 Z M10 40 H90 M10 60 H90 M38 20 V40 M67 20 V40 M24 40 V60 M55 40 V60 M38 60 V80 M73 60 V80"/>'],
+flower:['Квітка','<circle cx="50" cy="44" r="12"/><path d="M50 32 Q22 5 19 28 Q15 43 38 44 Q11 61 30 71 Q44 76 50 56 Q55 83 72 70 Q90 55 62 44 Q85 40 78 24 Q69 4 50 32 M50 56 V92 M50 80 L72 75"/>'],
+bus:['Автобус','<rect x="12" y="18" width="76" height="64" rx="10"/><path d="M19 28 H81 V55 H19 Z M50 28 V55 M22 70 H32 M68 70 H78 M25 82 V90 M75 82 V90"/>'],
+bread:['Хліб','<path d="M13 69 Q9 25 45 20 Q91 12 87 69 Z M34 30 L23 45 M54 26 L44 44 M73 29 L65 47 M14 69 H86 V81 H14 Z"/>'],
+book:['Книга','<path d="M50 25 Q31 12 12 20 V77 Q31 68 50 84 Q69 68 88 77 V20 Q69 12 50 25 Z M50 25 V84 M20 36 L40 40 M60 40 L80 36 M20 48 L40 52 M60 52 L80 48"/>'],
+phone:['Телефон','<rect x="26" y="8" width="48" height="84" rx="7"/><path d="M26 21 H74 M26 76 H74 M46 84 H54"/>'],
+print:['Принтер','<path d="M27 36 V10 H73 V36 M18 36 H82 Q88 36 88 43 V71 H72 M28 71 H12 V43 Q12 36 18 36 Z M28 59 H72 V91 H28 Z M35 71 H65 M35 81 H65 M72 47 H80"/>'],
+cap:['Академічна шапочка','<path d="M7 38 L50 16 L93 38 L50 60 Z M20 45 V68 Q50 89 80 68 V45 M88 41 V80"/>']
+};
+
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels=['A1','A2','A3','B1','B2','B3'], route=[0,1,2,5,4,3], roleDefs={cover:'Обкладинка',intro:'Вступ / потреба',offer:'Послуги / пропозиція',benefits:'Переваги / відомості',action:'Наступний крок / заклик',contact:'Контакти / задня панель'};
+const blank=()=>({role:'',heading:'',body:'',contact:'',icon:'',align:'start',layout:'top',size:7,margin:4});
+let variant,student,group,panels=Array.from({length:6},blank),active=0,ready=false,resultData,svgA,svgB;
+const editable=['role','heading','body','contact','icon','align','layout','size','margin'], controls=['bg','fg','accent','coverStyle','guides'];
+Object.entries(roleDefs).forEach(([k,v])=>$('role').add(new Option(v,k)));
+Object.entries(icons).forEach(([k,v])=>$('icon').add(new Option(v[0],k)));
+labels.forEach((x,i)=>{let b=document.createElement('button');b.type='button';b.className='secondary';b.id='p'+i;b.textContent=x;b.onclick=()=>selectPanel(i);$('panelBtns').append(b)});
+const ctx=document.createElement('canvas').getContext('2d');
+function measure(t,size,weight){ctx.font=weight+' '+size*4+'px Arial';return ctx.measureText(t).width/4}
+function wrap(s,width,size,weight){let words=s.trim().split(/\s+/).filter(Boolean), lines=[],line='';for(let w of words){if(measure(w,size,weight)>width){for(let c of w){let cand=line+c;if(measure(cand,size,weight)>width){if(line)lines.push(line);line=c}else line=cand}continue}let cand=line?line+' '+w:w;if(measure(cand,size,weight)>width){if(line)lines.push(line);line=w}else line=cand}if(line)lines.push(line);return lines}
+function luminance(hex){let a=hex.match(/[\da-f]{2}/gi).map(x=>parseInt(x,16)/255).map(v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4));return a[0]*.2126+a[1]*.7152+a[2]*.0722}
+function contrast(a,b){let x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function readPalette(){return {bg:$('bg').value,fg:$('fg').value,accent:$('accent').value,coverStyle:$('coverStyle').value}}
+function selectPanel(i){active=i;editable.forEach(k=>$(k).value=panels[i][k]);labels.forEach((_,j)=>{$('p'+j).classList.toggle('sel',j===i);$('p'+j).setAttribute('aria-pressed',j===i?'true':'false')});update()}
+function info(p,i){const palette=readPalette(),m=+p.margin,w=99-2*m,hs=+p.size,bs=4.55,bodyLines=wrap(p.body,w,bs,'400'),headingLines=wrap(p.heading,w,hs,'700'),contactLines=wrap(p.contact,w,4.2,'400'),hTop=m+12+(p.layout==='top'&&p.icon?36:0),hEnd=hTop+headingLines.length*hs*1.25,bodyTop=hEnd+8+(p.layout==='middle'&&p.icon?36:0),bodyEnd=bodyTop+bodyLines.length*bs*1.35,contactTop=Math.max(bodyEnd+8,176),contactEnd=contactLines.length?contactTop+contactLines.length*5.7:bodyEnd,iconY=p.layout==='top'?m+2:p.layout==='middle'?hEnd+4:Math.max(bodyEnd+6,132),iconEnd=p.icon?iconY+29:0,actualEnd=Math.max(contactEnd,iconEnd);let bg=i===0&&palette.coverStyle==='accentfull'?palette.accent:palette.bg;return {m,w,hs,bs,bodyLines,headingLines,contactLines,hTop,hEnd,bodyTop,bodyEnd,contactTop,contactEnd,iconY,iconEnd,actualEnd,bg,fg:palette.fg,accent:palette.accent,coverStyle:palette.coverStyle}}
+function texts(lines,x,y,size,weight,anchor,fill,step){return lines.map((t,j)=>'<text x="'+x+'" y="'+(y+size+j*step)+'" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'" fill="'+fill+'">'+esc(t)+'</text>').join('')}
+function panelArt(i,guides=false){let p=panels[i],g=info(p,i),x=p.align==='middle'?49.5:p.align==='end'?99-g.m:g.m,art='<rect width="99" height="210" fill="'+g.bg+'"/>';if(i===0&&g.coverStyle==='accent')art+='<rect x="0" width="99" height="6" fill="'+g.accent+'"/>';art+='<rect x="'+g.m+'" y="'+(g.hEnd+2)+'" width="'+Math.min(24,g.w)+'" height="1.2" fill="'+g.accent+'"/>';if(p.icon&&icons[p.icon]){let ix=p.align==='middle'?35:p.align==='end'?99-g.m-29:g.m;art+='<g transform="translate('+ix+' '+g.iconY+') scale(.29)" fill="none" stroke="'+(contrast(g.accent,g.bg)>=2?g.accent:g.fg)+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">'+icons[p.icon][1]+'</g>'}art+=texts(g.headingLines,x,g.hTop,g.hs,'700',p.align,g.fg,g.hs*1.25)+texts(g.bodyLines,x,g.bodyTop,g.bs,'400',p.align,g.fg,g.bs*1.35)+texts(g.contactLines,x,g.contactTop,4.2,'400',p.align,g.fg,5.7);
+if(guides){art+='<rect x="0.3" y=".3" width="98.4" height="209.4" fill="none" stroke="#087e83" stroke-width=".6" stroke-dasharray="2 2"/><rect x="'+g.m+'" y="'+g.m+'" width="'+g.w+'" height="'+(210-2*g.m)+'" fill="none" stroke="#627b8d" stroke-width=".35" stroke-dasharray="1 2"/><rect x="1" y="1" width="19" height="7" fill="#142b43"/><text x="2" y="6" font-family="Arial" font-size="4.5" fill="#ffffff">'+labels[i]+'</text>'}
+return art}
+function sideSvg(side,g=false){let start=side==='A'?0:3;return '<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210" role="img" aria-label="Сторона '+side+' буклета">'+[0,1,2].map(j=>'<svg x="'+99*j+'" y="0" width="99" height="210" viewBox="0 0 99 210" overflow="hidden">'+panelArt(start+j,g)+'</svg>').join('')+'</svg>'}
+function single(i){return '<svg xmlns="http://www.w3.org/2000/svg" width="99mm" height="210mm" viewBox="0 0 99 210">'+panelArt(i)+'</svg>'}
+function diagram(){let v=+$('foldAmount').value,rad=v*Math.PI/100,L=60,p0=[0,0],p1=[L*Math.cos(rad),L*Math.sin(rad)],p2=[p1[0]+L,p1[1]],p3=[p2[0]+L*Math.cos(rad),p2[1]+L*Math.sin(rad)],pts=[p0,p1,p2,p3],minx=Math.min(...pts.map(p=>p[0])),maxx=Math.max(...pts.map(p=>p[0])),offset=(300-minx-maxx)/2,ys=60;let segs=pts.slice(0,3).map((p,i)=>{let q=pts[i+1],x1=p[0]+offset,y1=p[1]+20,x2=q[0]+offset,y2=q[1]+20;return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+['#087e83','#d79445','#142b43'][i]+'" stroke-width="5"/><text x="'+((x1+x2)/2)+'" y="'+((y1+y2)/2-9-i*10)+'" text-anchor="middle" font-size="10" fill="#142b43">P'+(i+1)+'</text>'}).join('');$('foldOut').textContent=v+'%';$('foldDiagram').innerHTML='<svg viewBox="0 0 300 190" role="img" aria-label="Схема перерізу Z-фальцу">'+segs+'<text x="150" y="182" text-anchor="middle" font-size="9" fill="#142b43">Схема в розрізі, без масштабу товщини паперу</text></svg>'}
+function update(){if(!variant)return;$('sizeOut').value=panels[active].size+' мм';$('marginOut').value=panels[active].margin;$('sideA').innerHTML=sideSvg('A',$('guides').checked);$('sideB').innerHTML=sideSvg('B',$('guides').checked);$('front').innerHTML=single(0);$('back').innerHTML=single(3);diagram();showChecks(scoreWork(),$('liveChecks'),$('liveScore'))}
+function unique(a){return new Set(a).size===a.length}
+function scoreWork(){let gs=panels.map(info);let titles=panels.map(p=>p.heading.trim().toLowerCase()),bodies=panels.map(p=>p.body.trim().toLowerCase());return [
+['Обкладинка A1 та контакти B1',panels[0].role==='cover'&&panels[3].role==='contact'&&panels[3].contact.trim().length>=8&&/example\.invalid/i.test(panels[3].contact)&&panels.every((p,i)=>i===3||!p.contact.trim())],
+['Усі шість різних ролей у логічному маршруті',route.map(i=>panels[i].role).join(',')==='cover,intro,offer,benefits,action,contact'],
+['Шість різних заголовків (3+ знаки)',titles.every(t=>t.length>=3)&&unique(titles)],
+['Шість різних текстів (20+ знаків)',bodies.every(t=>t.length>=20)&&unique(bodies)],
+['Щонайменше три ілюстрації, зокрема на обкладинці',Boolean(panels[0].icon)&&panels.filter(p=>p.icon).length>=3&&new Set(panels.filter(p=>p.icon).map(p=>p.icon)).size>=2],
+['Безпечні поля від 5 мм і текст без переповнення',gs.every((g,i)=>g.m>=5&&g.actualEnd<=210-g.m&&(!panels[i].icon||panels[i].layout!=='bottom'||!g.contactLines.length||g.iconEnd<=g.contactTop))],
+['Читабельний контраст тексту ≥ 4,5:1, акцент контрастує',gs.every(g=>contrast(g.fg,g.bg)>=4.5)&&contrast(readPalette().accent,readPalette().bg)>=2],
+['Правильна відповідність після перевертання (A1 ↔ B3)',$('qfold').value==='B3']
+]}
+function showChecks(list,target,s){target.innerHTML=list.map(([t,b])=>'<li class="'+(b?'ok':'bad')+'">'+(b?'✓':'○')+' '+esc(t)+'</li>').join('');let n=list.filter(a=>a[1]).length;s.textContent=n+' / 8 балів';return n}
+$('startForm').addEventListener('submit',e=>{e.preventDefault();student=$('student').value.trim();group=$('group').value.trim();if(!student||!group)return;variant=variants[Math.floor(TeacherPracticalBridge.random()*variants.length)];$('briefTitle').textContent='Варіант '+(variants.indexOf(variant)+1)+' · '+variant[0];$('briefText').textContent=variant[1]+' — '+variant[3]+'. Аудиторія: '+variant[2]+'.';$('briefHints').textContent='Продумайте три тематичні деталі: '+variant[4]+'. Складіть 6 власних коротких текстів; оберіть доречні ілюстрації (підказка: '+icons[variant[5]][0]+').';$('start').hidden=true;$('work').hidden=false;selectPanel(0)});
+editable.forEach(k=>$(k).addEventListener('input',()=>{panels[active][k]=['size','margin'].includes(k)?+$(k).value:$(k).value;update()}));controls.forEach(k=>$(k).addEventListener('input',update));$('qfold').addEventListener('input',update);$('check').onclick=update;
+$('flat').onclick=()=>{$('flatView').hidden=false;$('foldView').hidden=true;$('flat').classList.add('sel');$('fold').classList.remove('sel')};
+$('fold').onclick=()=>{$('flatView').hidden=true;$('foldView').hidden=false;$('fold').classList.add('sel');$('flat').classList.remove('sel');diagram()};
+$('foldAmount').oninput=diagram;
+$('workForm').addEventListener('submit',e=>{e.preventDefault();if(ready)return;if(!$('q1').value.trim()||!$('notes').value.trim()||!$('qfold').value){$('error').textContent='Дайте відповіді та напишіть висновок.';return}update();const list=scoreWork(),score=showChecks(list,$('checks'),$('score'));svgA=sideSvg('A');svgB=sideSvg('B');const answers=[['Бриф',variant[1]+' · '+variant[3]],...panels.flatMap((p,i)=>[[labels[i]+' призначення',roleDefs[p.role]||'Не визначено'],[labels[i]+' заголовок',p.heading],[labels[i]+' текст',p.body],[labels[i]+' ілюстрація',icons[p.icon]?.[0]||'Без ілюстрації'],[labels[i]+' параметри','Поля '+p.margin+' мм; заголовок '+p.size+' мм; '+p.align+'; '+p.layout]]),['Умовний контакт',panels[3].contact],['Палітра',Object.values(readPalette()).join(' / ')],...list.map(([a,b])=>['Автоперевірка',a+' · '+(b?'1':'0')+'/1']),['Відповідність панелей',$('qfold').value],['Пояснення згинів',$('q1').value.trim()]];resultData={variant:String(variants.indexOf(variant)+1)+' · '+variant[0],score,max:8,answers,notes:$('notes').value.trim()};ready=true;Array.from($('actions').querySelectorAll('input,select,textarea,button')).forEach(el=>{if(!['flat','fold','foldAmount'].includes(el.id))el.disabled=true});$('result').hidden=false;const integrated=TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy;$('send').disabled=!integrated;$('download').disabled=false;$('delivery').textContent=TeacherPracticalBridge.embedded?'Натисніть «Здати роботу» та дочекайтеся підтвердження.':TeacherPracticalBridge.legacy?'Збережіть HTML-звіт і передайте результат у журнал.':'Тренажер відкрито напряму. Збережіть HTML-звіт; щоб передати результат у журнал, відкрийте призначену роботу з платформи.';$('result').scrollIntoView({behavior:'smooth'})});
+let tpConfirmed=false,tpSending=false;
+if(TeacherPracticalBridge.embedded){$('send').textContent='Здати роботу';$('download').disabled=true}
+$('delivery').setAttribute('role','status');
+$('send').onclick=async()=>{
+ if(!ready||tpSending||tpConfirmed||!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy))return;
+ tpSending=true;$('send').disabled=true;
+ if(TeacherPracticalBridge.embedded)$('download').disabled=true;
+ $('delivery').textContent='Зберігаємо роботу в журналі…';
+ try{
+  const receipt=await TeacherPracticalBridge.submit(resultData);
+  if(receipt.confirmed===true){
+   tpConfirmed=true;$('download').disabled=false;
+   $('delivery').textContent='Роботу здано. Результат збережено в журналі. Завантажте HTML-звіт і, якщо вимагається, прикріпіть у Google Classroom.';
+  }else $('delivery').textContent='Повідомлення передано у вкладку платформи; перевірте збереження результату у журналі.';
+ }catch(e){$('delivery').textContent=e.message||'Збереження не підтверджено. Повторіть здачу.'}
+ finally{tpSending=false;$('send').disabled=tpConfirmed; if(TeacherPracticalBridge.embedded)$('download').disabled=false}
+};
+$('download').onclick=()=>{if(!ready)return;let rows=resultData.answers.map(([q,a])=>'<tr><th scope="row">'+esc(q)+'</th><td>'+esc(a)+'</td></tr>').join('');let html='<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт — ІІ курс · урок 10</title><style>body{max-width:1000px;margin:18px auto;padding:14px;font:16px/1.5 system-ui;color:#203b50}h1,h2{color:#142b43}body>svg{display:block;width:100%;height:auto;border:1px solid #a9c7cc;margin:10px auto}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere}th,td{border:1px solid #ccdbe0;padding:8px;text-align:left;vertical-align:top;white-space:pre-wrap}th{background:#e0eff0;width:40%}p{white-space:pre-wrap}</style><h1>Практична робота «Майстерня буклета»</h1><p>Студент: '+esc(student)+'<br>Група: '+esc(group)+'<br>Варіант: '+esc(resultData.variant)+'<br>Автоматична частина: '+resultData.score+' / 8; до 4 балів вручну.</p><h2>Сторона A · A1, A2, A3</h2>'+svgA+'<h2>Сторона B · B1, B2, B3</h2>'+svgB+'<p>Аркуш 297 × 210 мм. Z-фальц: A1 ↔ B3, A2 ↔ B2, A3 ↔ B1. Маршрут: A1 → A2 → A3 → B3 → B2 → B1.</p><h2>Параметри і перевірка</h2><table>'+rows+'</table><h2>Висновок</h2><p>'+esc(resultData.notes)+'</p><p>Навчальний макет, не готовий до промислового друку без додрукарської перевірки. Автоматична оцінка не перевіряє авторство та художню якість.</p></html>';let url=URL.createObjectURL(new Blob([TeacherPracticalBridge.decorate(html)],{type:'text/html;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='c2_lesson10_variant'+(variants.indexOf(variant)+1)+'_report.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)};
+</script></body></html>

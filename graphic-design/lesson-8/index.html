@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="teacher-platform-embed" content="v2"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Векторна майстерня · Урок №76</title>
+<style>
+:root{--navy:#142b43;--teal:#087e83;--ink:#203b50;--pale:#e0eff0;--line:#b5cbd0;--bg:#f3f7f8}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.5 system-ui,sans-serif;color:var(--ink)}header{background:var(--navy);color:white;border-bottom:5px solid var(--teal);padding:20px max(16px,calc((100vw - 1100px)/2))}header small{color:#bce7e5;font-weight:bold;letter-spacing:.06em}header h1{font-size:clamp(23px,4vw,34px);margin:0}main{max-width:1140px;padding:16px;margin:auto}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px;min-width:0}.start{max-width:630px;margin:25px auto}h2{font-size:21px;margin:0 0 8px}h3{font-size:17px;margin:12px 0 5px}label{display:block;font-weight:650}input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{width:100%;border:1px solid #9bb8c0;border-radius:7px;padding:9px;background:white}input[type=color]{height:42px;padding:3px}input[type=number]{min-width:0}textarea{min-height:92px;resize:vertical}button{border:1px solid var(--teal);background:var(--teal);color:white;padding:10px 14px;border-radius:8px;font-weight:650;cursor:pointer;min-height:44px}button.secondary{background:white;color:var(--navy);border-color:#a1b9c0}button:disabled{opacity:.45;cursor:not-allowed}button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:white}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e3af2b;outline-offset:2px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fields>div{min-width:0}p{margin:8px 0}.brief{padding:12px;background:var(--pale);border-radius:8px}.small{font-size:14px;color:#496578}.badge{background:var(--pale);color:#065e62;padding:2px 9px;border-radius:20px;font-weight:700;font-size:14px}.canvaswrap{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden;background-color:#fff;background-image:linear-gradient(45deg,#edf2f3 25%,transparent 25%),linear-gradient(-45deg,#edf2f3 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#edf2f3 75%),linear-gradient(-45deg,transparent 75%,#edf2f3 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}#canvas{width:100%;height:auto;display:block;touch-action:none;user-select:none;cursor:crosshair}#canvas.select{cursor:move}.layers{max-height:230px;overflow:auto;display:grid;gap:5px;margin:6px 0}.layer{width:100%;text-align:left;padding:7px 10px;overflow-wrap:anywhere}.error{color:#a52c26;min-height:1em}.note{padding:11px;background:#eaf5f3;border-radius:8px}.score{font-size:36px;font-weight:800;color:var(--navy)}fieldset{padding:0;margin:0;border:0;min-width:0}.checks li{margin:5px 0}.legend{font-weight:bold;display:block;margin:8px 0}footer{font-size:13px;color:#577183;padding-bottom:30px}[hidden]{display:none!important}@media(max-width:760px){.cols{grid-template-columns:1fr}.panel{padding:12px}main{padding:10px}.row button{flex:1 1 105px;padding:8px}.fields{gap:8px}header{padding:18px 14px}.canvaswrap{margin:8px 0}}@media print{#start,#editor,#manual,#result .row,footer{display:none!important}.panel{border:0}}
+</style></head><body>
+<header><small>ІНФОРМАТИКА / ГРАФІЧНИЙ ДИЗАЙН / УРОК 76</small><h1>Векторна майстерня</h1><div>Фігури · заливка · градієнти · прозорість</div></header>
+<main><section class="panel start" id="start"><h2>Отримайте свій варіант</h2><p>Створіть справжнє SVG-зображення з нуля. Ви керуєте кожним об'єктом, кольором і порядком накладання. Усі операції відбуваються у вашому браузері. Не оновлюйте сторінку, доки не збережете результат.</p><form id="startForm"><label for="student">Прізвище та ім'я</label><input id="student" maxlength="100" required autocomplete="name"><label for="group">Група</label><input id="group" maxlength="50" required><p id="startError" class="error" role="alert"></p><button>Отримати варіант</button></form></section>
+<div id="work" hidden>
+<section class="panel"><div class="badge">15 рівноцінних варіантів</div><h2 id="variantTitle"></h2><p id="identity" class="small"></p><div id="brief" class="brief"></div><h3>Технічні вимоги (8 балів)</h3><ol><li>Не менше 5 видимих фігур; не менше 3 різних типів (2 бали).</li><li>Окрема фігура із суцільною заливкою; фігура з помітним контрастним обведенням (2 бали).</li><li>Лінійний і радіальний градієнти на різних фігурах із двома різними кольорами (2 бали).</li><li>Напівпрозора фігура (25–75% непрозорості) поверх іншої, що реально перекривається; виконайте хоча б одноразову зміну порядку накладання напівпрозорої фігури (2 бали).</li></ol><p class="small">Зміст композиції, розбірливість і коротке пояснення оцінює викладач (4 бали). Жодної правильної «картинки» не задано.</p></section>
+<form id="workForm"><fieldset id="actions">
+<div class="cols" id="editor">
+<section class="panel"><h2>1. Полотно</h2><p class="small">Оберіть інструмент, перетягніть на полотні (мишею або пальцем). Для точного керування можна додати фігуру кнопкою, а координати та розмір вказати числом. Режим «Виділити» дозволяє натискати й переміщувати фігуру.</p><div class="row" id="tools"><button type="button" data-tool="select" aria-pressed="true">Виділити</button><button type="button" data-tool="rect" class="secondary">Прямокутник</button><button type="button" data-tool="ellipse" class="secondary">Еліпс</button><button type="button" data-tool="triangle" class="secondary">Трикутник</button><button type="button" data-tool="star" class="secondary">Зірка</button></div><div class="canvaswrap"><svg id="canvas" class="select" viewBox="0 0 480 320" xmlns="http://www.w3.org/2000/svg" aria-label="Полотно для малювання"></svg></div><div class="row"><button type="button" id="add" class="secondary">Додати фігуру</button><button type="button" id="undo" class="secondary">Скасувати дію</button><button type="button" id="redo" class="secondary">Повторити дію</button></div><p id="canvasStatus" class="small" aria-live="polite">Почніть із вибору фігури.</p><p class="small">Полотно 480 × 320. Клітинки позначають прозорість і не потрапляють до файлу.</p><h3>2. Порядок об'єктів (зверху — передній план)</h3><div id="layers" class="layers"></div><div class="row"><button id="front" type="button" class="secondary">На передній план</button><button id="back" type="button" class="secondary">На задній план</button><button id="duplicate" type="button" class="secondary">Дублювати</button><button id="remove" type="button" class="secondary">Видалити</button></div></section>
+<section class="panel"><h2>3. Властивості виділеного об'єкта</h2><p id="selectedName" class="small"></p><fieldset id="properties"><div class="fields"><div><label for="x">X (ліворуч)</label><input id="x" type="number" min="0" max="479" step="1"></div><div><label for="y">Y (згори)</label><input id="y" type="number" min="0" max="319" step="1"></div><div><label for="w">Ширина</label><input id="w" type="number" min="8" max="480" step="1"></div><div><label for="h">Висота</label><input id="h" type="number" min="8" max="320" step="1"></div></div>
+<h3>Заливка</h3><label for="fill">Тип</label><select id="fill"><option value="solid">Суцільна</option><option value="linear">Лінійний градієнт</option><option value="radial">Радіальний градієнт</option><option value="none">Без заливки</option></select><div class="fields"><div><label for="color1">Колір 1</label><input id="color1" type="color"></div><div id="second"><label for="color2">Колір 2</label><input id="color2" type="color"></div></div><div id="angleWrap"><label for="angle">Напрям лінійного градієнта (°)</label><input type="range" id="angle" min="0" max="360" step="15" value="0"><span id="angleValue"></span></div>
+<h3>Обведення</h3><div class="fields"><div><label for="stroke">Колір</label><input id="stroke" type="color"></div><div><label for="strokeWidth">Товщина (0 = без)</label><input id="strokeWidth" type="number" min="0" max="16" step="1"></div></div>
+<h3>Непрозорість всього об'єкта</h3><label for="opacity">Непрозорість (%)</label><input id="opacity" type="range" min="0" max="100" step="5"><span id="opacityValue"></span><p class="small">100% — непрозора фігура; 0% — невидима. Це властивість всієї фігури разом із контуром.</p></fieldset><div class="note">Градієнтна сітка — окрема функція повноцінного редактора Inkscape, яку розглянуто в презентації. У цій браузерній роботі застосовуються справжні стандартні SVG-градієнти.</div></section>
+</div>
+<section class="panel" id="manual"><span class="badge">4 бали вручну</span><h2>4. Контрольні питання і висновок</h2><label for="q1">Чому для одного елемента ви обрали лінійний градієнт, а для іншого — радіальний?</label><textarea id="q1" required maxlength="500"></textarea><label for="q2">Яку фігуру ви зробили напівпрозорою, що видно крізь неї і чому?</label><textarea id="q2" required maxlength="500"></textarea><label for="notes">Висновок (2–3 власні речення): що зображено, які рішення прийняли, що вдосконалили б?</label><textarea id="notes" required maxlength="900"></textarea><p id="error" class="error" role="alert"></p><button id="finish" type="submit">Завершити та перевірити роботу</button></section>
+</fieldset></form>
+<section class="panel" id="result" hidden><h2>Автоматична перевірка</h2><div class="score" id="score"></div><ul id="checks" class="checks"></ul><p>До 4 балів додає викладач за композицію (2) та обґрунтування (2). Максимум — 12 балів.</p><div id="finalPreview" class="canvaswrap"></div><p id="delivery" class="note" role="status"></p><div class="row"><button type="button" id="send">Передати результат у журнал</button><button type="button" id="download" class="secondary">Зберегти HTML-звіт</button><button type="button" id="saveSVG" class="secondary">Зберегти SVG (за бажанням)</button></div><p>Якщо є кнопка «Здати роботу», спочатку здайте роботу та дочекайтеся підтвердження. Прикріпіть завантажений HTML-звіт до завдання Google Classroom.</p></section></div>
+<footer>Навчальний редактор · справжній SVG · без зовнішніх бібліотек</footer></main>
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+
+<script>
+'use strict';
+const PLATFORM='https://teacher-platform.a-raionesu.workers.dev';
+const NS='http://www.w3.org/2000/svg', W=480,H=320;
+const rows=[
+['Автосервіс','піктограма легкового автомобіля','кузов, два колеса, вікна та світло','синій, сірий, жовтий'],
+['Пошта','посилка для доставки','коробка, клейка стрічка, етикетка та відблиск','пісочний, синій, білий'],
+['Зварювання','захисний щиток','корпус, оглядове вікно, кріплення та відблиск','графітовий, синій, помаранчевий'],
+['Торгівля','вітрина з пакунками','основа вітрини, пакунки, декор, світло','бірюзовий, білий, зелений'],
+['Будівництво','піктограма будинку','фасад, дах, вікно, двері та сонце','теракотовий, блакитний, жовтий'],
+['Харчування','чашка на блюдці','корпус, ручка, блюдце, напій і пара','кавовий, кремовий, зелений'],
+['Транспорт','вказівник автобусної зупинки','корпус знака, опора, автобус і світло','синій, білий, жовтий'],
+['Облік','символ фінансового звіту','аркуш, стовпці діаграми, позначка та акцент','синій, зелений, сірий'],
+['Садівництво','квітка в горщику','горщик, стебло, листя, квітка і відблиск','зелений, рожевий, коричневий'],
+['Перукарня','символ дзеркала','рамка, дзеркало, підставка і відбиття світла','фіолетовий, срібний, синій'],
+['Електротехніка','піктограма настільної лампи','основа, ніжка, абажур, світло та кнопка','сірий, жовтий, темно-синій'],
+['Поліграфія','набір зразків кольору','аркуш, кольорові картки, відмітка та прозорий шар','малиновий, синій, жовтий'],
+['Ремонт техніки','смартфон і повідомлення','корпус, екран, кнопка, символ повідомлення та світло','темно-синій, бірюзовий, білий'],
+['Бібліотека','піктограма книжок','книжкові палітурки, сторінки, закладка та акцент','бордовий, бежевий, зелений'],
+['Пекарня','пакунок випічки','пакунок, виріб, етикетка, декор та відблиск','охра, кремовий, коричневий']
+];
+const variants=rows.map((r,i)=>({id:i+1,area:r[0],topic:r[1],pieces:r[2],palette:r[3]}));
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const names={rect:'Прямокутник',ellipse:'Еліпс',triangle:'Трикутник',star:'Зірка'};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let v=null,student='',group='',items=[],selected=null,tool='select',sequence=0,drag=null,history=[],future=[],ready=false,resultData=null,finalSvg='';
+const canvas=$('canvas');
+function snapshot(){return JSON.stringify({items,selected,sequence})}
+function checkpoint(){history.push(snapshot());if(history.length>60)history.shift();future=[]}
+function restore(s){const t=JSON.parse(s);items=t.items;selected=t.selected;sequence=t.sequence;render()}
+function recordChange(before){if(before!==snapshot()){history.push(before);if(history.length>60)history.shift();future=[]}}
+function active(){return items.find(o=>o.id===selected)}
+function svgEl(tag,a={}){const el=document.createElementNS(NS,tag);for(const [k,val] of Object.entries(a))el.setAttribute(k,String(val));return el}
+function shape(o){
+ const {x,y,w,h}=o;let tag,attrs;
+ if(o.type==='rect'){tag='rect';attrs={x,y,width:w,height:h}}
+ else if(o.type==='ellipse'){tag='ellipse';attrs={cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2}}
+ else if(o.type==='triangle'){tag='polygon';attrs={points:`${x+w/2},${y} ${x+w},${y+h} ${x},${y+h}`}}
+ else{tag='polygon';let points=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?.44:1;points.push((x+w/2+w/2*rr*Math.cos(a))+','+(y+h/2+h/2*rr*Math.sin(a)))}attrs={points:points.join(' ')}}
+ return svgEl(tag,{...attrs,fill:o.fill==='none'?'none':o.fill==='solid'?o.color1:`url(#grad${o.id})`,stroke:o.strokeWidth?o.stroke:'none','stroke-width':o.strokeWidth,opacity:o.opacity/100,'stroke-linejoin':'round','data-shape':o.id});
+}
+function gradient(o){if(!['linear','radial'].includes(o.fill))return null;let g;
+ if(o.fill==='linear'){const a=Number(o.angle||0)*Math.PI/180,dx=Math.cos(a)/2,dy=Math.sin(a)/2;g=svgEl('linearGradient',{id:'grad'+o.id,x1:.5-dx,y1:.5-dy,x2:.5+dx,y2:.5+dy})}
+ else g=svgEl('radialGradient',{id:'grad'+o.id,cx:.5,cy:.5,r:.5});
+ g.append(svgEl('stop',{offset:'0%','stop-color':o.color1}),svgEl('stop',{offset:'100%','stop-color':o.color2}));return g;
+}
+function drawInto(root,outline=false){root.replaceChildren();const defs=svgEl('defs');items.forEach(o=>{const g=gradient(o);if(g)defs.append(g)});root.append(defs);items.forEach(o=>root.append(shape(o)));const o=active();if(outline&&o)root.append(svgEl('rect',{x:o.x-2,y:o.y-2,width:o.w+4,height:o.h+4,fill:'none',stroke:'#087e83','stroke-dasharray':'5 3','stroke-width':1.5,'pointer-events':'none'}))}
+function properties(){const o=active();$('properties').disabled=ready||!o;$('selectedName').textContent=o?names[o.type]+' №'+o.id:'Виберіть фігуру на полотні або в списку.';for(const el of ['front','back','duplicate','remove'])$(el).disabled=ready||!o;$('undo').disabled=ready||!history.length;$('redo').disabled=ready||!future.length;if(!o)return;for(const key of ['x','y','w','h','fill','color1','color2','angle','stroke','strokeWidth','opacity'])$(key).value=o[key];$('second').hidden=!['linear','radial'].includes(o.fill);$('angleWrap').hidden=o.fill!=='linear';$('angleValue').textContent=o.angle+'°';$('opacityValue').textContent=o.opacity+'%'}
+function render(){drawInto(canvas,true);canvas.classList.toggle('select',tool==='select');$('layers').replaceChildren();[...items].reverse().forEach(o=>{const b=document.createElement('button');b.type='button';b.className='layer secondary';b.textContent=names[o.type]+' №'+o.id+(o.fill==='linear'?' · лінійний':o.fill==='radial'?' · радіальний':'');b.setAttribute('aria-pressed',String(o.id===selected));b.onclick=()=>{if(!ready){selected=o.id;setTool('select');render()}};$('layers').append(b)});properties();$('canvasStatus').textContent=items.length+' фігур · '+(tool==='select'?'виділення та переміщення':names[tool])}
+function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===t)));canvas.classList.toggle('select',t==='select')}
+function make(type,x,y,w,h){const o={id:++sequence,type,x:Math.round(x),y:Math.round(y),w:Math.max(8,Math.round(w)),h:Math.max(8,Math.round(h)),fill:'solid',color1:'#5596a2',color2:'#d5eee9',angle:0,stroke:'#142b43',strokeWidth:0,opacity:100,reordered:false};items.push(o);selected=o.id;return o}
+function point(e){const p=canvas.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(canvas.getScreenCTM().inverse());return{x:clamp(q.x,0,W),y:clamp(q.y,0,H)}}
+document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{if(!ready){setTool(b.dataset.tool);render()}}));
+canvas.addEventListener('pointerdown',e=>{if(ready||drag||e.button>0)return;e.preventDefault();const p=point(e);canvas.setPointerCapture(e.pointerId);
+ if(tool==='select'){const id=Number(e.target.getAttribute('data-shape'));selected=items.some(o=>o.id===id)?id:null;const o=active();if(o)drag={kind:'move',p,ox:o.x,oy:o.y,before:snapshot(),id:e.pointerId};render()}
+ else{if(items.length>=35){$('canvasStatus').textContent='Максимум 35 фігур.';return}const before=snapshot();const o=make(tool,Math.min(p.x,W-8),Math.min(p.y,H-8),8,8);drag={kind:'draw',p,before,id:e.pointerId};render()}
+});
+canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||ready)return;const o=active(),p=point(e);if(!o)return;
+ if(drag.kind==='move'){o.x=clamp(Math.round(drag.ox+p.x-drag.p.x),0,W-o.w);o.y=clamp(Math.round(drag.oy+p.y-drag.p.y),0,H-o.h)}
+ else{o.x=clamp(Math.round(Math.min(p.x,drag.p.x)),0,W-8);o.y=clamp(Math.round(Math.min(p.y,drag.p.y)),0,H-8);o.w=clamp(Math.round(Math.abs(p.x-drag.p.x)),8,W-o.x);o.h=clamp(Math.round(Math.abs(p.y-drag.p.y)),8,H-o.y)}drawInto(canvas,true);properties()
+});
+function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const before=drag.before;drag=null;recordChange(before);render()}
+canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+$('add').onclick=()=>{if(ready||items.length>=35)return;checkpoint();const t=tool==='select'?'rect':tool,offset=items.length%8*12;make(t,25+offset,20+offset,110,76);setTool('select');render()};
+$('undo').onclick=()=>{if(history.length&&!ready){future.push(snapshot());restore(history.pop())}};
+$('redo').onclick=()=>{if(future.length&&!ready){history.push(snapshot());restore(future.pop())}};
+function reorder(front){const i=items.findIndex(o=>o.id===selected);if(i<0||ready||(!front&&i===0)||(front&&i===items.length-1))return;checkpoint();const [o]=items.splice(i,1);o.reordered=true;if(front)items.push(o);else items.unshift(o);render()}
+$('front').onclick=()=>reorder(true);$('back').onclick=()=>reorder(false);
+$('duplicate').onclick=()=>{const o=active();if(!o||ready||items.length>=35)return;checkpoint();const n={...o,id:++sequence,x:clamp(o.x+15,0,W-o.w),y:clamp(o.y+15,0,H-o.h),reordered:false};items.push(n);selected=n.id;render()};
+$('remove').onclick=()=>{if(!active()||ready)return;checkpoint();items=items.filter(o=>o.id!==selected);selected=items.at(-1)?.id||null;render()};
+for(const key of ['x','y','w','h','strokeWidth','fill','color1','color2','stroke','opacity','angle']){const el=$(key);el.addEventListener('change',()=>{const o=active();if(!o||ready)return;const before=snapshot();if(['x','y','w','h','strokeWidth','opacity','angle'].includes(key)){const val=el.valueAsNumber;if(!Number.isFinite(val)){properties();return}const bounds={x:[0,W-o.w],y:[0,H-o.h],w:[8,W-o.x],h:[8,H-o.y],strokeWidth:[0,16],opacity:[0,100],angle:[0,360]};o[key]=clamp(Math.round(val),...bounds[key])}else o[key]=el.value;recordChange(before);render()});if(key==='opacity'||key==='angle')el.addEventListener('input',()=>$(key+'Value').textContent=el.value+(key==='opacity'?'%':'°'))}
+$('startForm').addEventListener('submit',e=>{e.preventDefault();if(v)return;student=$('student').value.trim();group=$('group').value.trim();if(!student||!group){$('startError').textContent='Вкажіть прізвище, ім’я та групу.';return}v=variants[Math.floor(TeacherPracticalBridge.random()*variants.length)];$('variantTitle').textContent='Варіант '+v.id+' · '+v.area;$('identity').textContent=student+' · група '+group;$('brief').textContent='Створіть ілюстрацію: '+v.topic+'. Рекомендовані елементи: '+v.pieces+'. Орієнтовна палітра: '+v.palette+'. Ідея, форми та кольори — ваші; використайте 5 або більше фігур.';$('start').hidden=true;$('work').hidden=false;render();window.scrollTo(0,0)});
+function visible(o){if(!(o.opacity>=15&&o.w>=20&&o.h>=20&&(o.fill!=='none'||o.strokeWidth>=2)&&o.x>=0&&o.y>=0&&o.x+o.w<=W&&o.y+o.h<=H))return false;const above=items.slice(items.indexOf(o)+1).filter(a=>a.opacity===100&&a.fill!=='none');if(!above.length)return true;let total=0,seen=0;for(let i=0;i<12;i++)for(let j=0;j<12;j++){const x=o.x+(i+.5)*o.w/12,y=o.y+(j+.5)*o.h/12;if(!inside(o,x,y))continue;total++;if(!above.some(a=>inside(a,x,y)))seen++}return total>0&&seen>=Math.max(2,total*.06)}
+function lum(c){const rgb=[1,3,5].map(i=>{const x=parseInt(c.slice(i,i+2),16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]}
+function contrast(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+// Geometric hit testing for actual overlapping filled regions, not just bounding boxes.
+function inside(o,x,y){const u=(x-o.x)/o.w,t=(y-o.y)/o.h;if(u<0||t<0||u>1||t>1)return false;if(o.type==='rect')return true;if(o.type==='ellipse')return (u-.5)**2+(t-.5)**2<=.25;if(o.type==='triangle')return Math.abs(u-.5)<=t/2;let pts=[];for(let k=0;k<10;k++){let a=-Math.PI/2+k*Math.PI/5,r=k%2?.44:1;pts.push([.5+.5*r*Math.cos(a),.5+.5*r*Math.sin(a)])}let hit=false;for(let k=0,j=9;k<10;j=k++){const [a,b]=pts[k],[c,d]=pts[j];if((b>t)!==(d>t)&&u<(c-a)*(t-b)/(d-b)+a)hit=!hit}return hit}
+function overlap(a,b){const x=Math.max(a.x,b.x),y=Math.max(a.y,b.y),xx=Math.min(a.x+a.w,b.x+b.w),yy=Math.min(a.y+a.h,b.y+b.h);if(xx-x<8||yy-y<8)return false;let count=0;for(let i=0;i<10;i++)for(let j=0;j<10;j++){const u=x+(i+.5)*(xx-x)/10,t=y+(j+.5)*(yy-y)/10;if(inside(a,u,t)&&inside(b,u,t))count++}return count*(xx-x)*(yy-y)/100>=60}
+const CHECKS=['Щонайменше 5 видимих фігур розміром від 20 × 20','Щонайменше 3 різні типи фігур','Суцільна заливка','Обведення ≥ 2, контрастне до заливки або білого тла','Лінійний градієнт із різними кольорами','Радіальний градієнт із різними кольорами','Напівпрозора фігура 25–75% поверх іншої','Змінено порядок цієї напівпрозорої фігури'];
+function scoreWork(){const a=items.filter(visible),over=a.filter((o,i)=>o.fill!=='none'&&o.opacity>=25&&o.opacity<=75&&a.slice(0,i).some(b=>b.fill!=='none'&&overlap(o,b)));const scores=[a.length>=5,new Set(a.map(o=>o.type)).size>=3,a.some(o=>o.fill==='solid'),a.some(o=>o.strokeWidth>=2&&contrast(o.stroke,o.fill==='none'?'#ffffff':o.color1)>=2.5),a.some(o=>o.fill==='linear'&&o.color1!==o.color2),a.some(o=>o.fill==='radial'&&o.color1!==o.color2),over.length>0,over.some(o=>o.reordered)];return{scores,score:scores.filter(Boolean).length}}
+function exportSVG(){const svg=svgEl('svg',{viewBox:'0 0 480 320',width:480,height:320});drawInto(svg,false);return new XMLSerializer().serializeToString(svg)}
+function buildResult(){const x=scoreWork();const answers=[['Сюжет',v.area+' · '+v.topic],['Кількість об’єктів',String(items.length)],...CHECKS.map((q,i)=>[q,x.scores[i]?'1 / 1':'0 / 1']),['Чому лінійний і радіальний градієнти?',$('q1').value.trim()],['Що видно крізь напівпрозору фігуру?',$('q2').value.trim()]];
+ return{variant:String(v.id)+' · '+v.area,score:x.score,max:8,answers,notes:$('notes').value.trim()}}
+$('workForm').addEventListener('submit',e=>{e.preventDefault();if(ready)return;if(!items.length||!['q1','q2','notes'].every(id=>$(id).value.trim())){$('error').textContent='Створіть зображення і заповніть відповіді та висновок.';return}if(items.length<5&&!confirm('У вас менше 5 фігур. Завершити роботу з неповним результатом?'))return;resultData=buildResult();finalSvg=exportSVG();ready=true;$('actions').disabled=true;$('score').textContent=resultData.score+' / 8 балів';const verdict=scoreWork();CHECKS.forEach((q,i)=>{const li=document.createElement('li');li.textContent=(verdict.scores[i]?'✓ ':'○ ')+q+' — '+Number(verdict.scores[i])+' / 1';$('checks').append(li)});const svg=svgEl('svg',{viewBox:'0 0 480 320',width:'100%',height:'auto'});drawInto(svg,false);$('finalPreview').append(svg);$('result').hidden=false;const integrated=TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy;$('send').disabled=!integrated;$('download').disabled=false;$('delivery').textContent=TeacherPracticalBridge.embedded?'Натисніть «Здати роботу» та дочекайтеся підтвердження.':TeacherPracticalBridge.legacy?'Збережіть HTML-звіт і передайте результат у журнал.':'Тренажер відкрито напряму. Збережіть HTML-звіт; щоб передати результат у журнал, відкрийте призначену роботу з платформи.';$('result').scrollIntoView({behavior:'smooth'})});
+let tpConfirmed=false,tpSending=false;
+if(TeacherPracticalBridge.embedded){$('send').textContent='Здати роботу';$('download').disabled=true}
+$('delivery').setAttribute('role','status');
+$('send').onclick=async()=>{
+ if(!ready||tpSending||tpConfirmed||!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy))return;
+ tpSending=true;$('send').disabled=true;
+ if(TeacherPracticalBridge.embedded)$('download').disabled=true;
+ $('delivery').textContent='Зберігаємо роботу в журналі…';
+ try{
+  const receipt=await TeacherPracticalBridge.submit(resultData);
+  if(receipt.confirmed===true){
+   tpConfirmed=true;$('download').disabled=false;
+   $('delivery').textContent='Роботу здано. Результат збережено в журналі. Завантажте HTML-звіт і, якщо вимагається, прикріпіть у Google Classroom.';
+  }else $('delivery').textContent='Повідомлення передано у вкладку платформи; перевірте збереження результату у журналі.';
+ }catch(e){$('delivery').textContent=e.message||'Збереження не підтверджено. Повторіть здачу.'}
+ finally{tpSending=false;$('send').disabled=tpConfirmed; if(TeacherPracticalBridge.embedded)$('download').disabled=false}
+};
+function download(data,type,name){const url=URL.createObjectURL(new Blob([type.startsWith("text/html")?TeacherPracticalBridge.decorate(data):data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+function report(){let table=resultData.answers.map(([q,a])=>'<tr><th scope="row">'+esc(q)+'</th><td>'+esc(a)+'</td></tr>').join('');let states=items.map(o=>'<tr><td>'+esc(names[o.type]+' №'+o.id)+'</td><td>'+[o.x,o.y,o.w,o.h].join(', ')+'</td><td>'+esc(o.fill+' '+o.color1+(o.fill==='radial'||o.fill==='linear'?' → '+o.color2:''))+'</td><td>'+esc(o.stroke)+' / '+o.strokeWidth+'</td><td>'+o.opacity+'%</td><td>'+(o.reordered?'Так':'Ні')+'</td></tr>').join('');return '<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт · урок №76</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#203b50;margin:24px auto;max-width:900px;padding:12px}h1,h2{color:#142b43}svg{max-width:100%;height:auto;border:1px solid #b5cbd0}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere}th,td{padding:8px;border:1px solid #b5cbd0;vertical-align:top;text-align:left}th{background:#e0eff0}p{white-space:pre-wrap}.scroll{overflow:auto}</style><h1>Векторна майстерня · Урок №76</h1><p>Студент: '+esc(student)+'<br>Група: '+esc(group)+'<br>Варіант: '+esc(resultData.variant)+'<br>Автоматично: '+resultData.score+' / 8. До 4 балів вручну.</p><h2>Авторське SVG-зображення</h2>'+finalSvg+'<h2>Властивості об’єктів (від заднього до переднього)</h2><div class="scroll"><table><tr><th>Фігура</th><th>X,Y,W,H</th><th>Заливка</th><th>Обведення</th><th>Непрозорість</th><th>Змінено порядок</th></tr>'+states+'</table></div><h2>Результати та пояснення</h2><table>'+table+'</table><h2>Висновок</h2><p>'+esc(resultData.notes)+'</p><p>Векторна графіка створена із SVG-об’єктів у браузері. До 4 балів за композицію та обґрунтування додає викладач.</p></html>'}
+$('download').onclick=()=>{if(ready)download(report(),'text/html;charset=utf-8','lesson76_variant'+v.id+'_report.html')};$('saveSVG').onclick=()=>{if(ready)download(finalSvg,'image/svg+xml;charset=utf-8','lesson76_variant'+v.id+'.svg')};
+</script></body></html>

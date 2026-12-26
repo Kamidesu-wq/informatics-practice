@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="uk"><meta charset="utf-8"><meta name="teacher-platform-embed" content="v2"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Урок 77 · Контури і маски</title>
+<style>
+:root{--ink:#142b43;--teal:#087d83;--pale:#e8f4f3;--line:#d6e3eb;--bg:#f1f6fa}*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink)}header{background:var(--ink);padding:22px 16px;color:white;border-bottom:5px solid var(--teal)}header h1{max-width:980px;margin:0 auto;font-size:clamp(21px,4vw,32px)}header p{max-width:980px;margin:7px auto 0;color:#bfedee}main{max-width:980px;margin:auto;padding:16px}section,.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}h2{font-size:22px;line-height:1.2;margin-top:0}h3{font-size:17px;margin:5px 0}label{display:block;font-weight:600;margin:8px 0 4px}input:not([type=range]),select,textarea{width:100%;padding:11px;border:1px solid #8fa9b5;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}textarea{min-height:84px;resize:vertical}button{border:0;background:var(--teal);color:white;font:600 15px/1.2 system-ui,sans-serif;padding:11px 15px;border-radius:9px;margin:3px;cursor:pointer;min-height:44px}button.secondary{background:var(--pale);color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:default}input[type=range]{width:100%;height:35px}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e89c31;outline-offset:2px}svg{display:block;width:100%;max-width:480px;margin:auto;border:1px solid #cbdce3;border-radius:8px;background:#fff;touch-action:none}#preview{background:repeating-conic-gradient(#f0f0f0 0% 25%,#fff 0% 50%) 50% / 16px 16px}.row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.status{padding:10px;border-left:4px solid var(--teal);background:var(--pale);overflow-wrap:anywhere}.small{font-size:14px}.err{color:#a32c32;font-weight:600}fieldset{border:0;margin:0;padding:0;min-width:0}[hidden]{display:none!important}#stageTitle{color:var(--teal)}.pill{display:inline-block;padding:3px 9px;border-radius:20px;background:var(--pale);font-size:13px}.control{max-width:560px}ol{padding-left:20px}.check{padding:8px;border-bottom:1px solid var(--line)}#angleDisplay{font-weight:700}footer{padding:16px;text-align:center;color:#516a7c}@media(max-width:600px){main{padding:9px}section,.card{padding:12px}.cols{grid-template-columns:1fr}.row button{flex:1 1 auto}header{padding:14px 12px}}
+</style>
+<header><h1>Векторна майстерня · Урок 77</h1><p>Контури, трасування, обрізання, маски та деформація · 8 автоматичних + 4 ручних бали</p></header>
+<main>
+<section id="start"><h2>Початок роботи</h2><p>Випадково отримаєте один із 15 навчальних сюжетів. Малюєте справжній SVG, а не вибираєте відповіді тесту. Працюйте у браузері на ПК або телефоні, не закривайте вкладку до збереження звіту.</p><form id="startForm"><label for="student">Прізвище та ім’я</label><input id="student" required maxlength="100" autocomplete="name"><label for="group">Група</label><input id="group" required maxlength="30"><button>Почати</button></form></section>
+<section id="work" hidden><div class="pill" id="variantTitle"></div><h2 id="stageTitle"></h2><p id="task"></p>
+<div class="cols"><div><h3 id="boardTitle">Растрова підкладка й контур</h3><svg id="board" viewBox="0 0 300 260" aria-label="Полотно для додавання та переміщення вузлів" role="img"></svg><p class="small" id="boardTip">Торкніться кутів силуету послідовно за периметром.</p></div><div><h3>Векторний результат</h3><svg id="preview" viewBox="0 0 300 260" aria-label="Попередній перегляд SVG" role="img"></svg><p class="small" id="liveHint"></p></div></div>
+<div id="traceControls"><div class="row"><button class="secondary" id="undo">Скасувати останній вузол</button><button class="secondary" id="reset">Очистити контур</button><button id="close">Замкнути контур</button><button class="secondary" id="reopen" hidden>Розімкнути</button></div><p id="nodeCount" class="status"></p></div>
+<div id="editControls" hidden><label for="chosenNode">Виберіть вузол</label><select id="chosenNode"></select><p class="small">Перетягніть обраний вузол на полотні або змістіть кнопками на 5 одиниць.</p><div class="row"><button class="secondary" id="left">← −5</button><button class="secondary" id="right">→ +5</button><button class="secondary" id="up">↑ −5</button><button class="secondary" id="down">↓ +5</button><button class="secondary" id="restore">Скинути зміни вузлів</button></div></div>
+<div id="maskControls" hidden><label for="clip">Контур обрізання</label><select id="clip"><option value="">Без обрізання</option><option value="circle">Коло</option><option value="rect">Прямокутник</option></select><label for="fade">Градієнтна маска</label><select id="fade"><option value="">Без маски</option><option value="horizontal">Горизонтальна (зліва направо)</option><option value="vertical">Вертикальна (згори вниз)</option></select><p class="small">Шахова підкладка праворуч показує прозорість, вона не є частиною SVG.</p></div>
+<div id="warpControls" hidden><label for="angle">Нахил по горизонталі: <output id="angleDisplay">0°</output></label><input type="range" id="angle" min="-30" max="30" step="1" value="0"><div class="row"><button class="secondary" id="minus">−1°</button><button class="secondary" id="plus">+1°</button><button class="secondary" id="zero">0°</button></div><label for="color">Колір знака</label><input type="color" id="color" value="#087d83"><p class="small">Колір не впливає на автоматичні бали.</p></div>
+<p aria-live="polite" class="err" id="error"></p><div class="row"><button class="secondary" id="back" hidden>Попередній етап</button><button id="next">Далі</button></div></section>
+<section id="reflection" hidden><h2>Контрольні запитання і висновок</h2><p>Дайте власні короткі відповіді, спираючись на виконану роботу. Викладач перевірить їх і результат (4 бали).</p><form id="finishForm"><label for="q1">1. Чим ручне трасування відрізняється від автоматичного? Що ви виправили у своєму контурі?</label><textarea id="q1" required maxlength="1000"></textarea><label for="q2">2. Чим обрізання відрізняється від маски? Чи зникають вузли після нахилу?</label><textarea id="q2" required maxlength="1000"></textarea><label for="notes">Висновок (2–4 речення): що змінилося в зображенні, навіщо вам це у професійній діяльності?</label><textarea id="notes" required maxlength="1600"></textarea><button type="button" class="secondary" id="returnWork">Повернутися до результату</button><button>Завершити та оцінити</button></form></section>
+<section id="result" hidden><h2>Роботу завершено</h2><p class="status" id="score"></p><div id="checks"></div><button id="send">Передати результат у журнал</button><button id="download">Завантажити HTML-звіт</button><button class="secondary" id="svgDownload">Завантажити SVG (додатково)</button><p class="small" id="delivery"></p><p>Якщо є кнопка «Здати роботу», спочатку здайте роботу. Обов’язково додайте завантажений HTML-звіт до завдання Classroom. SVG — за бажанням.</p></section></main>
+<footer>Навчальні піктограми створені спеціально для майстерні. Не використовуються як офіційні знаки безпеки.</footer>
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+
+<script>
+const variants=[{"area": "Поштовий зв’язок", "name": "Конверт", "pts": [[55, 75], [245, 75], [245, 172], [220, 195], [55, 195]]}, {"area": "Будівництво", "name": "Дах будинку", "pts": [[45, 140], [150, 55], [255, 140], [215, 140], [215, 195], [85, 195], [85, 140]]}, {"area": "Торгівля", "name": "Цінник", "pts": [[45, 95], [190, 95], [250, 145], [190, 195], [45, 195]]}, {"area": "Бібліотека", "name": "Книжка", "pts": [[65, 65], [235, 65], [235, 190], [210, 205], [65, 205]]}, {"area": "Сфера послуг", "name": "Пакет", "pts": [[55, 95], [112, 95], [112, 65], [188, 65], [188, 95], [245, 95], [230, 205], [70, 205]]}, {"area": "Транспорт", "name": "Напрям руху", "pts": [[45, 113], [185, 113], [185, 72], [255, 140], [185, 208], [185, 167], [45, 167]]}, {"area": "Ремонт техніки", "name": "Корпус приладу", "pts": [[70, 65], [230, 65], [250, 90], [250, 180], [230, 205], [70, 205], [50, 180], [50, 90]]}, {"area": "Кулінарія", "name": "Лопатка", "pts": [[45, 105], [155, 105], [155, 60], [250, 60], [250, 220], [155, 220], [155, 175], [45, 175]]}, {"area": "Перукарство", "name": "Гребінець", "pts": [[45, 85], [255, 85], [255, 195], [215, 195], [215, 130], [175, 130], [175, 195], [45, 195]]}, {"area": "Квітникарство", "name": "Горщик", "pts": [[55, 80], [245, 80], [245, 115], [220, 115], [200, 205], [100, 205], [80, 115], [55, 115]]}, {"area": "Облік", "name": "Папка", "pts": [[45, 90], [115, 90], [135, 65], [245, 65], [255, 95], [255, 200], [45, 200]]}, {"area": "Автосервіс", "name": "Кузов-фургон", "pts": [[45, 90], [180, 90], [180, 115], [225, 115], [255, 145], [255, 195], [45, 195]]}, {"area": "Поліграфія", "name": "Аркуш із загином", "pts": [[75, 55], [185, 55], [235, 105], [235, 205], [75, 205]]}, {"area": "Зварювання", "name": "Навчальний силует щитка", "pts": [[70, 70], [230, 70], [250, 105], [225, 205], [75, 205], [50, 105]]}, {"area": "Освіта", "name": "Картка-закладка", "pts": [[85, 55], [215, 55], [215, 205], [150, 163], [85, 205]]}].map((v,i)=>({...v,id:i+1,dx:i%2? -15:15,dy:i%3===0?-10:10,clip:i%2?'rect':'circle',fade:i%3?'horizontal':'vertical',angle:(i%2?-1:1)*(12+3*(i%4))}));
+const $=id=>document.getElementById(id), PLATFORM='https://teacher-platform.a-raionesu.workers.dev';
+let student='',group='',v=null,stage=1,pts=[],closed=false,trace=[],edited=[],node=0,clip='',fade='',angle=0,color='#087d83',raster='',done=false,resultData=null,drag=-1;
+const clone=p=>p.map(q=>[...q]),round=n=>Math.round(n),clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const path=(p,c=true)=>p.length?'M '+p.map((q,i)=>(i?'L ':'')+q.join(' ')).join(' ')+(c?' Z':''):'';
+const svgInner=(p,{c=true,clip='',fade='',angle=0,color='#087d83',prefix='p'}={})=>{
+let defs='<defs><clipPath id="'+prefix+'clip">'+(clip==='circle'?'<circle cx="150" cy="130" r="88"/>':'<rect x="75" y="75" width="150" height="115" rx="0"/>')+'</clipPath><linearGradient id="'+prefix+'gradient" x1="0%" y1="0%" x2="'+(fade==='horizontal'?'100%':'0%')+'" y2="'+(fade==='vertical'?'100%':'0%')+'"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient><mask id="'+prefix+'mask" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="260"><rect width="300" height="260" fill="url(#'+prefix+'gradient)"/></mask></defs>';
+return defs+'<g '+(clip?'clip-path="url(#'+prefix+'clip)" ':'')+(fade?'mask="url(#'+prefix+'mask)"':'')+'><path d="'+path(p,c)+'" fill="'+(c?color:'none')+'" stroke="#142b43" stroke-width="2" stroke-linejoin="round" transform="translate(150 130) skewX('+angle+') translate(-150 -130)"/></g>'};
+function makeRaster(p){const c=document.createElement('canvas');c.width=150;c.height=130;const g=c.getContext('2d');g.fillStyle='#f6f8fa';g.fillRect(0,0,150,130);g.save();g.scale(.5,.5);g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fillStyle='#cbd4db';g.fill();g.strokeStyle='#8298a8';g.lineWidth=3;g.stroke();g.restore();return c.toDataURL('image/png')}
+function render(){
+let p=stage===1?pts:edited;
+let b=$('board'),pr=$('preview'),mark=stage===2?node:-1;
+const raw=stage<=2?'<image href="'+raster+'" x="0" y="0" width="300" height="260" style="image-rendering:pixelated"/>':'';
+let nodeDots=stage<=2?p.map((q,i)=>'<circle data-i="'+i+'" cx="'+q[0]+'" cy="'+q[1]+'" r="'+(i===mark?7:5)+'" fill="'+(i===mark?'#e89c31':'#fff')+'" stroke="#142b43" stroke-width="1.7"/><text x="'+(q[0]+8)+'" y="'+(q[1]-6)+'" font-size="9" fill="#142b43" pointer-events="none">'+(i+1)+'</text>').join(''):'';
+let target='';if(stage===2&&trace.length){const a=trace[0],t=[clamp(a[0]+v.dx,0,300),clamp(a[1]+v.dy,0,260)];target='<circle cx="'+t[0]+'" cy="'+t[1]+'" r="9" fill="none" stroke="#ed7e20" stroke-width="2" stroke-dasharray="3 2"/>'}
+b.innerHTML=raw+(stage<=2?'<path d="'+path(p,stage===2||closed)+'" stroke="#087d83" stroke-width="2.5" stroke-linejoin="round" fill="'+(stage===1&&!closed?'none':'#087d8340')+'"/>'+target+nodeDots:svgInner(p,{prefix:'b'})); 
+pr.innerHTML=svgInner(p,{c:stage!==1||closed,clip:stage>=3?clip:'',fade:stage>=3?fade:'',angle:stage===4?angle:0,color,prefix:'pv'});
+$('nodeCount').textContent='Додано вузлів: '+pts.length+' / '+v.pts.length+(closed?' · замкнений контур':' · відкритий контур');
+$('close').disabled=closed||pts.length<3;$('undo').disabled=closed||!pts.length;$('reset').disabled=!pts.length;$('reopen').hidden=!closed;
+$('angleDisplay').textContent=angle+'°';
+$('liveHint').textContent=stage===1?'Контур відображається незалежно від PNG.':stage===2?'Змінена геометрія контуру.':stage===3?'SVG clipPath і mask діють без видалення вузлів.':'SVG transform змінює вигляд без переписування вузлів.';
+}
+function refresh(){
+$('error').textContent='';$('stageTitle').textContent=['','1 · Ручне трасування','2 · Редагування вузла','3 · Обрізання й маска','4 · Деформація'][stage];
+$('task').textContent=stage===1?'Поставте '+v.pts.length+' вузлів у кутах растрового силуету, починаючи з будь-якого кута, послідовно по периметру, не перетинаючи ліній. Замкніть контур.':stage===2?'Змістіть саме перший створений вузол на '+Math.abs(v.dx)+' одиниць '+(v.dx>0?'праворуч':'ліворуч')+' і '+Math.abs(v.dy)+' '+(v.dy>0?'вниз':'вгору')+'. Орієнтир — помаранчеве пунктирне коло. Інші вузли не змінюйте.':stage===3?'Оберіть контур обрізання: '+(v.clip==='circle'?'коло':'прямокутник')+'. Застосуйте '+(v.fade==='vertical'?'вертикальну':'горизонтальну')+' градієнтну маску: біла частина зберігає непрозорість, чорна приховує.':'Установіть нахил '+v.angle+'°. Оберіть колір і перевірте кінцевий результат. Зауважте, що вихідні вузли не видалено.';
+$('boardTitle').textContent=stage<=2?'Растрова підкладка й контур':'Вихідний вектор (до ефектів)';
+$('boardTip').textContent=stage===1?'Торкніться / клацніть по кутах.' : stage===2?'Вузол можна перетягувати або зміщувати кнопками.':'Порівняйте з правим полотном. Підкладка у результат не потрапляє.';
+['traceControls','editControls','maskControls','warpControls'].forEach((id,i)=>$(id).hidden=i+1!==stage);
+$('back').hidden=stage===1;$('next').textContent=stage===4?'До висновку':'Далі';
+$('board').style.touchAction=stage<=2?'none':'auto';$('board').style.cursor=stage<=2?'crosshair':'default';
+render();
+}
+function localPoint(e){const svg=$('board'),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [clamp(round(q.x),0,300),clamp(round(q.y),0,260)]}
+function setNode(i){node=i;$('chosenNode').value=String(i);render()}
+$('board').addEventListener('pointerdown',e=>{if(stage===1&&!closed){if(pts.length>=v.pts.length){$('error').textContent='Досягнуто потрібну кількість вузлів. Замкніть контур або скасуйте останній.';return}pts.push(localPoint(e));render()}else if(stage===2){const q=localPoint(e),near=edited.findIndex(t=>dist(t,q)<=10);if(near>=0){drag=near;setNode(near);$('board').setPointerCapture(e.pointerId)}}});
+$('board').addEventListener('pointermove',e=>{if(stage===2&&drag>=0){edited[drag]=localPoint(e);render()}});
+for(const x of ['pointerup','pointercancel','lostpointercapture'])$('board').addEventListener(x,()=>drag=-1);
+$('undo').onclick=()=>{if(!closed){pts.pop();render()}};
+$('reset').onclick=()=>{pts=[];closed=false;render()};
+$('close').onclick=()=>{if(pts.length>=3){closed=true;render()}};
+$('reopen').onclick=()=>{closed=false;render()};
+$('chosenNode').onchange=()=>setNode(Number($('chosenNode').value));
+const move=(x,y)=>{edited[node]=[clamp(edited[node][0]+x,0,300),clamp(edited[node][1]+y,0,260)];render()};
+$('left').onclick=()=>move(-5,0);$('right').onclick=()=>move(5,0);$('up').onclick=()=>move(0,-5);$('down').onclick=()=>move(0,5);
+$('restore').onclick=()=>{edited=clone(trace);render()};
+$('clip').onchange=()=>{clip=$('clip').value;render()};$('fade').onchange=()=>{fade=$('fade').value;render()};
+$('angle').oninput=()=>{angle=Number($('angle').value);render()};function angleSet(a){angle=clamp(a,-30,30);$('angle').value=angle;render()}
+$('minus').onclick=()=>angleSet(angle-1);$('plus').onclick=()=>angleSet(angle+1);$('zero').onclick=()=>angleSet(0);
+$('color').oninput=()=>{color=$('color').value;render()};
+$('startForm').onsubmit=e=>{e.preventDefault();if(v)return;student=$('student').value.trim();group=$('group').value.trim();if(!student||!group)return;v=variants[Math.floor(TeacherPracticalBridge.random()*variants.length)];raster=makeRaster(v.pts);$('variantTitle').textContent='Варіант '+v.id+' · '+v.area+' · '+v.name;$('start').hidden=true;$('work').hidden=false;refresh()};
+function scoreWork(){const n=v.pts.length;let best=Infinity;if(trace.length===n){for(let k=0;k<n;k++)for(let d of [1,-1]){let max=0;for(let i=0;i<n;i++)max=Math.max(max,dist(trace[i],v.pts[(k+d*i+n)%n]));best=Math.min(best,max)}}const target=[clamp(trace[0][0]+v.dx,0,300),clamp(trace[0][1]+v.dy,0,260)];const scores=[Number(closed&&trace.length===n)+Number(best<=15),Number(dist(trace[0],edited[0])>=5)+Number(dist(edited[0],target)<=4&&edited.slice(1).every((p,i)=>dist(p,trace[i+1])<=2)),Number(clip===v.clip)+Number(fade===v.fade),Number(Math.sign(angle)===Math.sign(v.angle)&&angle!==0)+Number(angle===v.angle)];return {scores,score:scores.reduce((a,b)=>a+b,0)}}
+$('next').onclick=()=>{
+if(stage===1){if(!closed||pts.length!==v.pts.length){$('error').textContent='Потрібно створити всі '+v.pts.length+' вузлів та замкнути контур.';return}if(JSON.stringify(pts)!==JSON.stringify(trace)){trace=clone(pts);edited=clone(trace);node=0} $('chosenNode').replaceChildren(...edited.map((_,i)=>{const o=document.createElement('option');o.value=i;o.textContent='Вузол '+(i+1);return o}));$('chosenNode').value=node}
+if(stage===3&&(!clip||!fade)){$('error').textContent='Застосуйте обидва ефекти: обрізання й маску.';return}
+if(stage===4){if(!angle){$('error').textContent='Встановіть ненульовий нахил.';return}$('work').hidden=true;$('reflection').hidden=false;$('reflection').scrollIntoView();return}
+stage++;refresh()};
+$('back').onclick=()=>{if(stage>1){stage--;refresh()}};
+$('returnWork').onclick=()=>{$('reflection').hidden=true;$('work').hidden=false;refresh()};
+const clipLabel=x=>x==='circle'?'Коло':'Прямокутник',fadeLabel=x=>x==='horizontal'?'Горизонтальна':'Вертикальна';
+const wrapSVG=(p,opts)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260" width="300" height="260" role="img">'+svgInner(p,opts)+'</svg>';
+$('finishForm').onsubmit=e=>{e.preventDefault();if(done)return;const a=$('q1').value.trim(),b=$('q2').value.trim(),notes=$('notes').value.trim();if(!a||!b||!notes){alert('Заповніть усі три поля.');return}const x=scoreWork(),checks=x.scores.map((p,i)=>['Ручне трасування','Вузли','Обрізання та маска','Деформація'][i]+': '+p+' / 2');
+const answers=[['Сценарій',v.area+' · '+v.name],['Кількість вузлів',String(trace.length)],['Контур до редагування',path(trace)],['Контур після редагування',path(edited)],['Завдання зміщення',v.dx+' по X; '+v.dy+' по Y'],['Фактичне зміщення',(edited[0][0]-trace[0][0])+' по X; '+(edited[0][1]-trace[0][1])+' по Y'],['Обрізання',clipLabel(clip)],['Маска',fadeLabel(fade)],['Нахил',angle+'°'],['Колір',color],...checks.map(t=>['Автоперевірка',t]),['1. Ручне й автоматичне трасування; виправлення контуру',a],['2. Обрізання, маска та вузли після нахилу',b]];
+resultData={variant:String(v.id)+' · '+v.area,score:x.score,max:8,answers,notes};done=true;$('reflection').hidden=true;$('result').hidden=false;$('score').textContent=x.score+' / 8 автоматичних балів; до 4 балів вручну.';$('checks').replaceChildren(...checks.map(t=>{let d=document.createElement('div');d.className='check';d.textContent=t;return d}));const integrated=TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy;$('send').disabled=!integrated;$('download').disabled=false;$('delivery').textContent=TeacherPracticalBridge.embedded?'Натисніть «Здати роботу» та дочекайтеся підтвердження.':TeacherPracticalBridge.legacy?'Збережіть HTML-звіт і передайте результат у журнал.':'Тренажер відкрито напряму. Збережіть HTML-звіт; щоб передати результат у журнал, відкрийте призначену роботу з платформи.';$('result').scrollIntoView()};
+let tpConfirmed=false,tpSending=false;
+if(TeacherPracticalBridge.embedded){$('send').textContent='Здати роботу';$('download').disabled=true}
+$('delivery').setAttribute('role','status');
+$('send').onclick=async()=>{
+ if(!done||tpSending||tpConfirmed||!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy))return;
+ tpSending=true;$('send').disabled=true;
+ if(TeacherPracticalBridge.embedded)$('download').disabled=true;
+ $('delivery').textContent='Зберігаємо роботу в журналі…';
+ try{
+  const receipt=await TeacherPracticalBridge.submit(resultData);
+  if(receipt.confirmed===true){
+   tpConfirmed=true;$('download').disabled=false;
+   $('delivery').textContent='Роботу здано. Результат збережено в журналі. Завантажте HTML-звіт і, якщо вимагається, прикріпіть у Google Classroom.';
+  }else $('delivery').textContent='Повідомлення передано у вкладку платформи; перевірте збереження результату у журналі.';
+ }catch(e){$('delivery').textContent=e.message||'Збереження не підтверджено. Повторіть здачу.'}
+ finally{tpSending=false;$('send').disabled=tpConfirmed; if(TeacherPracticalBridge.embedded)$('download').disabled=false}
+};
+function save(contents,type,name){const url=URL.createObjectURL(new Blob([type.startsWith("text/html")?TeacherPracticalBridge.decorate(contents):contents],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+$('download').onclick=()=>{if(!done)return;const table=resultData.answers.map(([q,a])=>'<tr><th>'+esc(q)+'</th><td>'+esc(a)+'</td></tr>').join('');const html='<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Урок 77 · Звіт</title><style>body{max-width:960px;padding:16px;margin:auto;font:16px/1.5 system-ui;color:#142b43}table{width:100%;border-collapse:collapse;overflow-wrap:anywhere}td,th{padding:8px;border:1px solid #d6e3eb;white-space:pre-wrap;text-align:left;vertical-align:top}th{background:#e8f4f3}figure{display:inline-block;max-width:300px;margin:6px;vertical-align:top}svg,img{max-width:100%;height:auto;border:1px solid #d6e3eb}p{white-space:pre-wrap}</style><h1>Векторна майстерня · Урок 77</h1><p>Студент: '+esc(student)+'<br>Група: '+esc(group)+'<br>Варіант: '+esc(resultData.variant)+'<br>Автоматична частина: '+resultData.score+' / 8; до 4 балів вручну.</p><h2>Візуальні докази</h2><figure><img src="'+raster+'" width="300" height="260" alt="Растровий ескіз"><figcaption>Вихідна підкладка PNG</figcaption></figure><figure>'+wrapSVG(trace,{prefix:'before'})+'<figcaption>Ручне трасування</figcaption></figure><figure>'+wrapSVG(edited,{prefix:'edit'})+'<figcaption>Після редагування вузла</figcaption></figure><figure>'+wrapSVG(edited,{clip,fade,angle,color,prefix:'final'})+'<figcaption>Після обрізання, маски та нахилу</figcaption></figure><table>'+table+'</table><h2>Висновок</h2><p>'+esc(resultData.notes)+'</p><p>Навчальні умовні знаки; контури і ефекти SVG виконано реально.</p></html>';save(html,'text/html;charset=utf-8','lesson77_variant'+v.id+'_report.html')};
+$('svgDownload').onclick=()=>{if(done)save(wrapSVG(edited,{clip,fade,angle,color,prefix:'art'}),'image/svg+xml','lesson77_variant'+v.id+'.svg')};
+</script></html>

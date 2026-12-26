@@ -1,0 +1,175 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="teacher-platform-embed" content="v2"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ІІ курс · Урок 11 — майстерня шпальти</title><style>
+:root{--navy:#142b43;--teal:#087e83;--bg:#f3f7f8;--line:#a9c7cc}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#203b50;font:16px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}header{background:var(--navy);color:#fff;padding:22px max(16px,calc((100% - 1120px)/2));border-bottom:5px solid var(--teal)}header small{color:#bce7e5;font-weight:bold}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(24px,4vw,36px)}main{max-width:1150px;margin:auto;padding:16px}.panel{background:white;padding:18px;border:1px solid var(--line);border-radius:12px;margin:0 0 16px;min-width:0}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.layout .panel{min-width:0}label{display:block;font-weight:600;margin-bottom:8px}input,select,textarea,button{font:inherit;max-width:100%}input,select,textarea{display:block;width:100%;padding:8px;border:1px solid #799da6;border-radius:6px;background:#fff;color:#142b43;min-width:0}button{border:0;border-radius:7px;padding:10px 14px;background:var(--teal);color:white;font-weight:700;cursor:pointer;min-height:44px;margin:4px 3px 4px 0}button.secondary{background:#e0eff0;color:#142b43;border:1px solid #799da6}button:disabled{opacity:.45;cursor:default}fieldset{border:0;padding:0;margin:0;min-width:0}.hint{font-size:14px;color:#37566a}.brief{background:#e0eff0;border-left:5px solid var(--teal);padding:14px;margin-bottom:12px}.svgwrap{background:#dce6e8;padding:12px;border-radius:8px;display:flex;justify-content:center}svg{display:block;width:min(100%,445px);height:auto;touch-action:none;box-shadow:0 3px 12px #203b5033}svg [data-id]{cursor:grab}svg [data-id]:active{cursor:grabbing}.status{font-weight:700}.pass{color:#086247}.fail{color:#a3362b}.checks{list-style:none;margin:0;padding:0}.checks li{padding:6px 0;border-bottom:1px solid #d7e4e7}a{color:#087e83}textarea{min-height:76px}.bar{display:flex;flex-wrap:wrap;gap:6px}.flag{padding:8px;background:#e0eff0;border-radius:6px}.error{color:#a3362b;font-weight:700}[hidden]{display:none!important}@media(max-width:780px){.layout{grid-template-columns:minmax(0,1fr)}.row{gap:8px}.panel{padding:13px}main{padding:10px}.svgwrap{padding:8px}}
+</style></head><body><header><small>ІНФОРМАТИКА / ГРАФІЧНИЙ ДИЗАЙН / ІІ КУРС / УРОК 11</small><h1>Інтерактивна майстерня шпальти</h1><p>Ескіз однієї сторінки багатосторінкового видання · А4 · 8 + 4 бали</p></header><main>
+<section class="panel" id="start"><h2>Отримайте редакційне завдання</h2><p>Введіть ПІБ і групу. Майстерня випадково видасть один із 15 рівноцінних професійних сценаріїв. Робота виконується в браузері, без встановлення програм.</p><form id="startForm"><div class="row"><label>Прізвище та ім’я<input id="student" maxlength="100" required autocomplete="name"></label><label>Група<input id="group" maxlength="30" required></label></div><button>Отримати варіант</button></form></section>
+<section id="work" hidden><div class="panel"><h2 id="variant"></h2><div class="brief" id="brief"></div><p>Розмістіть шість блоків у двоколонковій сітці. Задайте власні поля та міжколонник; оберіть блок на сторінці або зі списку. Перетягуйте його або змінюйте координати й розміри. Для точності користуйтеся кнопками прив’язки, але рішення щодо розташування ухвалюйте самостійно.</p></div>
+<form id="workForm"><fieldset id="actions"><div class="layout"><div class="panel" id="preview"><h2>Ескіз сторінки</h2><div class="svgwrap"><svg id="page" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" role="img" aria-label="Редагований ескіз сторінки формату A4"></svg></div><div class="bar"><button type="button" class="secondary" id="guides">Приховати сітку</button><button type="button" class="secondary" id="toControls">До параметрів</button></div><p class="hint">Масштаб умовний; усі координати в міліметрах. Напрямні не друкуються.</p><div class="flag" id="selectedInfo"></div></div><section class="panel" id="controls"><h2>1. Параметри сітки</h2><div class="row"><label>Поля, мм (12–25)<input type="number" id="margin" min="5" max="35" step="1" value="8"></label><label>Міжколонник, мм (4–10)<input type="number" id="gutter" min="0" max="20" step="1" value="2"></label></div><p id="widths" class="hint"></p><h2>2. Редагування блоків</h2><label>Поточний блок<select id="block"></select></label><div class="row"><label>X, мм<input id="x" type="number" min="0" max="210" step="0.5"></label><label>Y, мм<input id="y" type="number" min="0" max="297" step="0.5"></label><label>Ширина, мм<input id="w" type="number" min="1" max="210" step="0.5"></label><label>Висота, мм<input id="h" type="number" min="1" max="297" step="0.5"></label></div><div class="bar"><button type="button" class="secondary" id="left">До лівої колонки</button><button type="button" class="secondary" id="right">До правої колонки</button><button type="button" class="secondary" id="span">На дві колонки</button></div><p class="hint">Прив’язка змінює тільки X і ширину вибраного блока, а не Y або висоту. Для номера сторінки задайте власні координати.</p><label>Колір акценту<select id="accent"><option value="#087e83">Бірюзовий</option><option value="#142b43">Темно-синій</option><option value="#8b473e">Теракотовий</option><option value="#456348">Зелений</option></select></label><label>Заголовок (за завданням)<input id="heading" maxlength="55" required></label><label>Підпис ілюстрації (власний, 3–8 слів)<input id="caption" maxlength="50" required></label><div class="bar"><button type="button" class="secondary" id="toPreview">До ескізу</button><button type="button" class="secondary" id="reset">Скинути розміщення</button></div></section></div>
+<section class="panel"><h2>3. Самоперевірка конструкції</h2><p class="status">Автоматично: <span id="liveScore">0</span> / 8</p><ul class="checks" id="checks"></ul><p class="hint">Зміна оцінки відбувається за геометрією самого ескізу. До 4 балів викладач виставляє за змістове й творче рішення, точність підпису та пояснення.</p></section>
+<section class="panel"><h2>4. Поясніть рішення</h2><label>Чому ваш заголовок і дві колонки створюють зрозумілу послідовність читання?<textarea id="q1" maxlength="500" required></textarea></label><label>Як пов’язані ілюстрація і підпис із темою видання?<textarea id="q2" maxlength="500" required></textarea></label><label>Висновок: що перевірили та що змінили б у готовій шпальті?<textarea id="notes" maxlength="700" required></textarea></label><p class="error" id="error"></p><button type="submit">Завершити роботу й зафіксувати результат</button><p class="hint">Після завершення макет буде заблоковано. Переконайтеся, що бажані зміни вже внесені.</p></section></fieldset></form></section>
+<section id="result" class="panel" hidden><h2>Результат зафіксовано</h2><p id="finalScore" class="status"></p><p>Якщо є кнопка «Здати роботу», спочатку здайте роботу та дочекайтеся підтвердження. Збережіть оригінальний HTML-звіт із цієї вкладки: у ньому є ваш ескіз. Додайте його до Google Classroom. Звіт, сформований журналом, не замінює цей файл.</p><button id="send" disabled>Передати результат у журнал</button><button id="download">Зберегти HTML-звіт</button><p id="delivery"></p></section></main>
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+
+<script>
+const PLATFORM='https://teacher-platform.a-raionesu.workers.dev', $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+const V=[
+['Автосервіс','Професійний журнал','Догляд за автомобілем','ілюстрація інструментів',4],
+['Поштова логістика','Практичний посібник','Маршрут посилки','схема пересилання',6],
+['Торгівля','Галузевий бюлетень','Вітрина магазину','схема викладки',8],
+['Бухгалтерія','Навчальний довідник','Облік витрат','ілюстрація таблиці',10],
+['Будівництво','Фаховий журнал','Підготовка майданчика','схема робочої зони',12],
+['Зварювальна справа','Навчальний посібник','Захист на робочому місці','ілюстрація ЗІЗ',14],
+['Громадське харчування','Професійний журнал','Організація кухні','схема робочої станції',16],
+['Освіта','Коледжний бюлетень','Навчання через проєкти','ілюстрація команди',18],
+['Цифрові технології','Довідник','Безпечні файли','схема папок',20],
+['Транспорт','Міський журнал','Зручний маршрут','схема зупинок',22],
+['Туризм','Інформаційний путівник','Прогулянка містом','ілюстрація маршруту',24],
+['Поліграфія','Професійний журнал','Підготовка макета','схема сторінки',26],
+['Екологія','Науково-популярний журнал','Повторне використання','схема сортування',28],
+['Сфера послуг','Робочий довідник','Зустріч з клієнтом','ілюстрація послідовності дій',30],
+['Культура','Культурний часопис','Подія в місті','ілюстрація афіші',32]
+];
+const names={title:'Заголовок',body1:'Текст А',body2:'Текст Б',image:'Ілюстрація',caption:'Підпис',folio:'Номер сторінки'};
+let vi,v,student,group,blocks,sel='title',guides=true,frozen=false,resultData,svgFinal,drag=null;
+const initial=()=>({title:{x:27,y:36,w:123,h:26},body1:{x:10,y:70,w:82,h:116},body2:{x:76,y:104,w:112,h:130},image:{x:116,y:48,w:64,h:52},caption:{x:72,y:142,w:54,h:13},folio:{x:12,y:181,w:17,h:8}});
+const val=id=>Number($(id).value), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), near=(a,b)=>Math.abs(a-b)<=1.05, esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const grid=()=>{let m=clamp(val('margin'),5,35),g=clamp(val('gutter'),0,20),c=(210-2*m-g)/2;return {m,g,c,r:m+c+g,W:210-2*m,b:297-m}};
+function rect(x,y,w,h,fill,stroke='',extra=''){return '<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w)+'" height="'+Math.max(0,h)+'" fill="'+fill+'" '+(stroke?'stroke="'+stroke+'" stroke-width=".6" ':'')+extra+'/>'}
+function line(x,y,xx,yy,c='#65848b',w='.8',ex=''){return '<line x1="'+x+'" y1="'+y+'" x2="'+xx+'" y2="'+yy+'" stroke="'+c+'" stroke-width="'+w+'" '+ex+'/>'}
+function svgText(x,y,t,size,c='#142b43',other=''){return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+c+'" font-family="Arial,sans-serif" '+other+'>'+esc(t)+'</text>'}
+function actualSVG(show,active){let {m,g,c,r,b,W}=grid(),s=rect(0,0,210,297,'white');
+if(show){s+=rect(m,m,W,Math.max(0,b-m),'none','#7caeb0','stroke-dasharray="2 2"')+rect(m+c,m,g,b-m,'#e0eff0')+line(r,m,r,b,'#7caeb0','.5','stroke-dasharray="2 2"');}
+for(let [id,p] of Object.entries(blocks)){let {x,y,w,h}=p;let color=$('accent').value; s+='<g data-id="'+id+'"><clipPath id="clip-'+id+'">'+rect(x,y,w,h,'white')+'</clipPath><g clip-path="url(#clip-'+id+')">';
+if(id==='title'){s+=rect(x,y,w,h,color);const t=$('heading').value||v[2],size=Math.min(9,Math.max(3.5,(w-6)*1.7/Math.max(1,t.length)),h*.40);s+=svgText(x+3,y+h/2+size/3,t,size,'white','font-weight="700"');}
+if(id==='body1'||id==='body2'){s+=rect(x,y,w,h,'#f8fafb','#bdcdd0');s+=svgText(x+3,y+5,id==='body1'?'Текст А · початок':'Текст Б · продовження',Math.min(3.2,w/30),'#142b43','font-weight="700"');for(let i=0;i<Math.floor((h-11)/4);i++)s+=line(x+3,y+9+i*4,x+w-(i%4===3?12:3),y+9+i*4,'#7e959c','.75');}
+if(id==='image'){s+=rect(x,y,w,h,'#e0eff0','#8aaeb5');s+=line(x,y,x+w,y+h,color,'.8')+line(x+w,y,x,y+h,color,'.8');s+=rect(x+2,y+h/2-5,w-4,10,'white');s+=svgText(x+w/2,y+h/2+1.4,'ІЛЮСТРАЦІЯ',Math.min(3.7,w/25),'#142b43','text-anchor="middle" font-weight="700"');}
+if(id==='caption'){s+=rect(x,y,w,h,'#fff','#bdcdd0');s+=svgText(x+2,y+Math.min(5,h-1),$('caption').value||'Підпис',Math.min(3.2, (w-3)*1.7/Math.max(5,$('caption').value.length)));}
+if(id==='folio'){s+=rect(x,y,w,h,'white','#bdcdd0');s+=svgText(x+w/2,y+h/2+1.4,v[4],Math.min(4,h*.65),'#142b43','text-anchor="middle" font-weight="700"');}
+s+='</g>';if(active&&sel===id)s+=rect(x,y,w,h,'none','#d79445','stroke-width="1.5"');s+='</g>';}
+return s}
+function inside(p,x,y,w,h){return p.x>=x-1&&p.y>=y-1&&p.x+p.w<=x+w+1&&p.y+p.h<=y+h+1}
+function overlaps(a,b){return Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>0.1&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>0.1}
+function scoreWork(){let {m,g,c,r,W,b}=grid(),t=blocks.title,a=blocks.body1,z=blocks.body2,i=blocks.image,k=blocks.caption,f=blocks.folio,all=Object.values(blocks),main=all.slice(0,5),col=(p,x)=>near(p.x,x)&&near(p.w,c);
+return [
+['Поля 12–25 мм; усі основні блоки в межах полів',val('margin')>=12&&val('margin')<=25&&main.every(p=>inside(p,m,m,W,b-m))],
+['Дві рівні колонки; міжколонник 4–10 мм',val('gutter')>=4&&val('gutter')<=10&&col(a,m)&&col(z,r)],
+['Заголовок зверху над двома колонками',near(t.x,m)&&near(t.w,W)&&t.y>=m-1&&t.y<=m+10&&t.h>=18&&t.h<=38&&t.y+t.h+4<=Math.min(a.y,z.y,i.y)],
+['Текст А ліворуч, Б праворуч; початок на одній висоті',col(a,m)&&col(z,r)&&near(a.y,z.y)&&a.h>=45&&z.h>=45],
+['Ілюстрація та підпис в одній колонці, підпис під нею (2–6 мм)',(col(i,m)||col(i,r))&&near(k.x,i.x)&&near(k.w,i.w)&&i.h>=28&&i.h<=70&&k.h>=8&&k.h<=16&&k.y-i.y-i.h>=2&&k.y-i.y-i.h<=6],
+['Номер сторінки вирівняно праворуч, біля нижнього поля',near(f.x+f.w,210-m)&&f.w>=10&&f.w<=24&&f.h>=6&&f.h<=10&&f.y>=b+1&&f.y+f.h<=295],
+['Чіткий порядок: текст перед ілюстрацією, є відступи',i.y>=((col(i,m)?a:z).y+(col(i,m)?a:z).h+4)&&i.y+i.h<=b&&k.y+k.h<=b&&a.y>=t.y+t.h+4&&z.y>=t.y+t.h+4],
+['Усі шість блоків не перекриваються й не виходять за край сторінки',all.every(p=>inside(p,0,0,210,297))&&all.every((p,n)=>all.slice(n+1).every(q=>!overlaps(p,q)))]
+]}
+function draw(){let {m,g,c}=grid();$('page').innerHTML=actualSVG(guides,true);$('widths').textContent='Ширина набірної смуги: '+(210-2*m)+' мм · кожна колонка: '+c+' мм · проміжок: '+g+' мм';$('selectedInfo').textContent='Обрано: '+names[sel]+' · X '+blocks[sel].x+', Y '+blocks[sel].y+' · '+blocks[sel].w+' × '+blocks[sel].h+' мм';const list=scoreWork();$('checks').replaceChildren(...list.map(([label,yes])=>{let li=document.createElement('li');li.className=yes?'pass':'fail';li.textContent=(yes?'✓ 1/1 — ':'○ 0/1 — ')+label;return li}));$('liveScore').textContent=list.filter(x=>x[1]).length;}
+function setSel(id){sel=id;$('block').value=id;for(let key of ['x','y','w','h'])$(key).value=blocks[id][key];draw()}
+function update(){let p=blocks[sel];for(let [k,max] of [['x',210],['y',297],['w',210],['h',297]]){if($(k).value!=='')p[k]=clamp(Math.round(val(k)*2)/2,k==='x'||k==='y'?0:1,max)}draw()}
+$('startForm').addEventListener('submit',e=>{e.preventDefault();student=$('student').value.trim();group=$('group').value.trim();if(!student||!group)return;vi=Math.floor(TeacherPracticalBridge.random()*V.length);v=V[vi];blocks=initial();$('variant').textContent='Варіант '+(vi+1)+' · '+v[0];$('brief').textContent=v[1]+' · Заголовок: «'+v[2]+'» · Ілюстрація: '+v[3]+' · Сторінка '+v[4]+'. Ескіз внутрішньої сторінки, дві колонки тексту.';$('heading').value=v[2];$('block').replaceChildren(...Object.entries(names).map(([id,n])=>new Option(n,id)));$('start').hidden=true;$('work').hidden=false;setSel('title')});
+$('block').addEventListener('change',()=>setSel($('block').value));
+for(let k of ['x','y','w','h'])$(k).addEventListener('input',update);
+for(let k of ['margin','gutter','accent','heading','caption'])$(k).addEventListener('input',draw);
+for(let [id,fn] of [['left',()=>[grid().m,grid().c]],['right',()=>[grid().r,grid().c]],['span',()=>[grid().m,grid().W]]])$(id).addEventListener('click',()=>{let [x,w]=fn();Object.assign(blocks[sel],{x,w});setSel(sel)});
+$('reset').addEventListener('click',()=>{blocks=initial();setSel('title')});
+$('guides').addEventListener('click',()=>{guides=!guides;$('guides').textContent=guides?'Приховати сітку':'Показати сітку';draw()});
+$('toPreview').onclick=()=>$('preview').scrollIntoView({behavior:'smooth'});$('toControls').onclick=()=>$('controls').scrollIntoView({behavior:'smooth'});
+function coords(e){let pt=$('page').createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform($('page').getScreenCTM().inverse())}
+$('page').addEventListener('pointerdown',e=>{if(frozen)return;let g=e.target.closest('[data-id]');if(!g)return;let id=g.dataset.id,p=coords(e);drag={id,dx:p.x-blocks[id].x,dy:p.y-blocks[id].y,pid:e.pointerId};$('page').setPointerCapture(e.pointerId);setSel(id);e.preventDefault()});
+$('page').addEventListener('pointermove',e=>{if(!drag||frozen)return;let p=coords(e),b=blocks[drag.id];b.x=clamp(Math.round(p.x-drag.dx),0,210-b.w);b.y=clamp(Math.round(p.y-drag.dy),0,297-b.h);setSel(drag.id)});
+for(let evt of ['pointerup','pointercancel','lostpointercapture'])$('page').addEventListener(evt,()=>drag=null);
+$('workForm').addEventListener('submit',e=>{e.preventDefault();if(frozen)return;if(!['heading','caption','q1','q2','notes'].every(id=>$(id).value.trim())){$('error').textContent='Заповніть заголовок, підпис, відповіді й висновок.';return}let list=scoreWork(),score=list.filter(x=>x[1]).length;svgFinal='<svg xmlns="'+NS+'" viewBox="0 0 210 297" role="img" aria-label="Власний ескіз шпальти">'+actualSVG(false,false)+'</svg>';let answers=[['Сценарій',v[0]+' · '+v[1]],['Заголовок',$('heading').value],['Ілюстрація',v[3]],['Підпис',$('caption').value],['Поля / міжколонник',grid().m+' / '+grid().g+' мм'],['Ширина колонки',grid().c+' мм'],['Колір акценту',$('accent').value],...Object.entries(blocks).map(([id,p])=>[names[id],p.x+', '+p.y+'; '+p.w+' × '+p.h+' мм']),...list.map(([a,b])=>['Автоперевірка',a+' · '+(b?'1':'0')+'/1']),['Послідовність читання',$('q1').value.trim()],['Зв’язок ілюстрації з темою',$('q2').value.trim()]];resultData={variant:String(vi+1)+' · '+v[0],score,max:8,answers,notes:$('notes').value.trim()};frozen=true;drag=null;$('actions').disabled=true;$('result').hidden=false;$('finalScore').textContent='Автоматична частина: '+score+' / 8 · викладач додає до 4 балів.';const integrated=TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy;$('send').disabled=!integrated;$('download').disabled=false;$('delivery').textContent=TeacherPracticalBridge.embedded?'Натисніть «Здати роботу» та дочекайтеся підтвердження.':TeacherPracticalBridge.legacy?'Збережіть HTML-звіт і передайте результат у журнал.':'Тренажер відкрито напряму. Збережіть HTML-звіт; щоб передати результат у журнал, відкрийте призначену роботу з платформи.';$('result').scrollIntoView({behavior:'smooth'})});
+let tpConfirmed=false,tpSending=false;
+if(TeacherPracticalBridge.embedded){$('send').textContent='Здати роботу';$('download').disabled=true}
+$('delivery').setAttribute('role','status');
+$('send').onclick=async()=>{
+ if(!frozen||tpSending||tpConfirmed||!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy))return;
+ tpSending=true;$('send').disabled=true;
+ if(TeacherPracticalBridge.embedded)$('download').disabled=true;
+ $('delivery').textContent='Зберігаємо роботу в журналі…';
+ try{
+  const receipt=await TeacherPracticalBridge.submit(resultData);
+  if(receipt.confirmed===true){
+   tpConfirmed=true;$('download').disabled=false;
+   $('delivery').textContent='Роботу здано. Результат збережено в журналі. Завантажте HTML-звіт і, якщо вимагається, прикріпіть у Google Classroom.';
+  }else $('delivery').textContent='Повідомлення передано у вкладку платформи; перевірте збереження результату у журналі.';
+ }catch(e){$('delivery').textContent=e.message||'Збереження не підтверджено. Повторіть здачу.'}
+ finally{tpSending=false;$('send').disabled=tpConfirmed; if(TeacherPracticalBridge.embedded)$('download').disabled=false}
+};
+$('download').onclick=()=>{if(!frozen)return;let rows=resultData.answers.map(([a,b])=>'<tr><th>'+esc(a)+'</th><td>'+esc(b)+'</td></tr>').join('');let html='<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт урок 11</title><style>body{margin:20px auto;max-width:900px;padding:16px;font:16px/1.5 system-ui;color:#203b50}svg{display:block;width:min(100%,480px);height:auto;border:1px solid #a9c7cc}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere}th,td{border:1px solid #a9c7cc;padding:8px;text-align:left;vertical-align:top;white-space:pre-wrap}th{width:40%;background:#e0eff0}p{white-space:pre-wrap}</style><h1>Ескіз шпальти · ІІ курс, урок 11</h1><p>Студент: '+esc(student)+'<br>Група: '+esc(group)+'<br>Варіант: '+esc(resultData.variant)+'<br>Автоматично: '+resultData.score+'/8; до 4 балів вручну.</p><h2>Власний ескіз сторінки</h2>'+svgFinal+'<h2>Параметри, самоперевірка та відповіді</h2><table>'+rows+'</table><h2>Висновок</h2><p>'+esc(resultData.notes)+'</p><p>Навчальний ескіз, не готовий поліграфічний оригінал.</p></html>';let a=document.createElement('a'),url=URL.createObjectURL(new Blob([TeacherPracticalBridge.decorate(html)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='lesson_c2_11_variant'+(vi+1)+'_report.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)};
+</script></body></html>
