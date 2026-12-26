@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="teacher-platform-embed" content="v2">
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Складський робот • Урок №28</title>
+<style>
+:root{--navy:#142b43;--teal:#087e83;--ink:#203b50;--paper:#f4f8fa;--line:#c7dadd;--route:#008584;--other:#365ba4;--bad:#a64236}*{box-sizing:border-box}body{margin:0;background:var(--paper);font-family:system-ui,-apple-system,Arial,sans-serif;color:var(--ink);font-size:16px;line-height:1.48}header{background:var(--navy);color:white;padding:22px 20px;border-bottom:5px solid var(--teal)}header h1{font-size:clamp(25px,4vw,40px);line-height:1.12;margin:8px 0}header p{margin:4px 0;color:#c4e7e4}main{max-width:1120px;margin:18px auto;padding:0 14px 32px}section{background:white;padding:18px;border:1px solid var(--line);border-radius:14px;margin:0 0 14px}h2{font-size:20px;line-height:1.23;margin:0 0 10px;color:var(--navy)}h3{font-size:16px;margin:13px 0 6px}.muted{color:#506a7c;font-size:14px}.safety{background:#e9f4ef;border-left:5px solid #21875a;padding:12px;border-radius:8px}.info{background:#e9f4f4;padding:10px 12px;border-radius:8px}.result{background:#142b43;color:white;padding:15px;border-radius:10px;margin:12px 0}label{display:block;font-weight:650;margin:12px 0 0}input[type=text],input[type=number],textarea,select{width:100%;font:inherit;padding:10px;border:1px solid #8daeb8;border-radius:8px;margin:5px 0;background:#fff;color:var(--ink)}textarea{min-height:76px;resize:vertical}button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--teal);padding:10px 14px;background:white;color:var(--navy);font-weight:650;min-height:43px}button:hover{background:#e0f1f1}button:disabled{opacity:.48;cursor:default}button.primary{background:var(--teal);color:white}button:focus-visible,select:focus-visible,input:focus,textarea:focus{outline:3px solid #cf912e;outline-offset:2px}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tabs .sel{background:var(--navy);color:#fff}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin:8px 0 12px}.legend span{display:inline-flex;align-items:center;gap:5px}.sw{width:16px;height:16px;border:1px solid #879da4;border-radius:4px;background:white}.rack,.sw.rack{background:#506a7c;color:#fff}.sw.start,.cell.start{background:#ffe9a8;color:#674710;border-color:#b97c13}.sw.goal,.cell.goal{background:#cdedcc;color:#175a34;border-color:#21875a}.sw.a{background:#c3edeb;border:2px solid var(--route)}.sw.b{background:#e0e8fa;border:2px solid var(--other)}.sw.closed,.cell.closed{background:#fbd0c9;color:#85291e;border-color:#a64236}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:18px}.map{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:480px;margin:auto}.cell{padding:0;min-width:0;min-height:34px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #9bb2bc;background:#fff;font-size:clamp(10px,2.6vw,15px);line-height:1.02;position:relative;border-radius:6px}.cell.rack{background:#506a7c;color:#fff;border-color:#506a7c}.cell small{font-weight:500;font-size:.74em}.cell.path{background:#c3edeb;border:2px solid var(--route);font-weight:bold}.cell.last{box-shadow:inset 0 0 0 3px #dbab34}.cell.goal.path{background:#b7e7c6}.cell.start.path{background:#ffe9a8}.cell.rack:disabled,.cell.closed:disabled{opacity:1}.cell:disabled:not(.rack,.closed){opacity:1}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#eff5f5;border-radius:9px;padding:8px;text-align:center;font-size:13px}.stat strong{display:block;font-size:20px;color:var(--navy)}.error{color:#932c24;font-weight:700;min-height:1.5em;font-size:14px}.checklist{padding-left:20px}.checklist li{padding:5px 0}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:#e7f4f4}footer{color:#4f6575;font-size:13px;text-align:center;padding:18px}@media(max-width:740px){.layout{grid-template-columns:1fr}section{padding:13px}.map{gap:3px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.cell{min-height:35px}.tabs button{flex:1 1 28%}}@media print{button,input,select,textarea{display:none}}
+</style></head>
+<body><header><p>ОСНОВИ АВТОМАТИКИ ТА РОБОТОТЕХНІКИ • УРОК 28</p><h1>Складський робот</h1><p>Навчальна майстерня • ручне складання умовних маршрутів на карті</p></header>
+<main>
+<section><h2>1. Початок роботи</h2><p class="safety"><strong>Це навчальна настільна задача.</strong> Карта вигадана, кроки умовні; немає підключення до обладнання, реальних координат, камери чи системи керування роботом. Не використовуйте результат для керування справжньою технікою.</p><label for="student">Прізвище, ім’я, група</label><input id="student" maxlength="120" placeholder="Наприклад: Іваненко Олена, 35"><div class="info" id="task"></div><p class="muted">Один випадковий варіант на сеанс. Не оновлюйте вкладку до збереження звіту.</p></section>
+<section><h2>2. Дві дороги до місця доставки</h2><p>Натискайте сусідні клітинки за вертикаллю або горизонталлю. Відлік починається зі старту. Стелажі, діагоналі та повторний візит у ту саму клітинку не допускаються. Один перехід = один умовний крок.</p>
+<div class="tabs" role="group" aria-label="Маршрут для редагування"><button id="tabA" class="sel">Маршрут А</button><button id="tabB">Маршрут Б</button><button id="tabC" disabled>Маршрут В</button></div>
+<div class="legend"><span><i class="sw start"></i> С — старт</span><span><i class="sw goal"></i> Д — доставка</span><span><i class="sw rack"></i> стелаж</span><span><i class="sw a"></i> вибраний шлях</span><span><i class="sw closed"></i> закритий прохід</span></div>
+<div class="layout"><div><div id="map" class="map" aria-label="Вигадана карта складу 7 на 7"></div><p id="feedback" class="error" aria-live="polite"></p><div class="controls"><button id="undo">Скасувати крок</button><button id="clear">Очистити маршрут</button></div></div>
+<div><div class="stats"><div class="stat">А<strong id="statA">0</strong>кроків</div><div class="stat">Б<strong id="statB">0</strong>кроків</div><div class="stat">В<strong id="statC">—</strong>кроків</div></div><p id="pathtext" class="info"></p><label for="costA">Мій підрахунок кроків А</label><input id="costA" type="number" min="1" max="48" step="1"><label for="costB">Мій підрахунок кроків Б</label><input id="costB" type="number" min="1" max="48" step="1"><label for="choice">Який із двох шляхів коротший за кроками?</label><select id="choice"><option value="">Оберіть відповідь</option><option value="A">А</option><option value="B">Б</option><option value="tie">Однакова довжина</option></select></div></div>
+</section>
+<section><h2>3. Подія: тимчасово закритий прохід</h2><p>Після створення двох різних завершених маршрутів відкрийте подію. Одна клітинка маршруту А, відсутня у Б, стане недоступною. Уявіть, що візок ще не рушив: оберіть відповідальну дію й складіть маршрут В зі старту в умовах нового обмеження.</p><button id="event" class="primary">Відкрити подію</button><p id="eventText" class="info">Подія ще не відкрита.</p><label for="action">Дія після закриття проходу</label><select id="action" disabled><option value="">Оберіть відповідь</option><option value="ignore">Залишити А без змін і проігнорувати закритий прохід</option><option value="stop">Не починати рух за А, перевірити доступний шлях і повідомити відповідального</option><option value="remove">Самостійно прибрати обмеження на карті</option></select><label for="costC">Мій підрахунок кроків В</label><input id="costC" type="number" min="1" max="48" step="1" disabled></section>
+<section><h2>4. Обґрунтування і висновок</h2><p class="muted">Викладач оцінює пояснення до 4 балів. Заповніть усі поля власними словами.</p><label for="why">1. Порівняйте А і Б. Наведіть їх кількість кроків та іншу рису шляхів.</label><textarea id="why" maxlength="1200"></textarea><label for="change">2. Який прохід закрили? Чому маршрут В допустимий?</label><textarea id="change" maxlength="1200"></textarea><label for="safety">3. Назвіть два обмеження цієї моделі порівняно зі справжнім складом.</label><textarea id="safety" maxlength="1200"></textarea><label for="conclusion">4. Висновок: чому безпека важливіша за мінімальну кількість кроків?</label><textarea id="conclusion" maxlength="1200"></textarea></section>
+<section><h2>5. Завершення</h2><p>Перевірка нараховує до 8 балів за виконані критерії. Після фіксації робота не редагується. Збережіть HTML-звіт і прикріпіть його до Google Classroom. Додатково до 4 балів за пояснення виставить викладач.</p><div class="controls"><button id="finish" class="primary">Завершити й оцінити</button><button id="report" disabled>Зберегти HTML-звіт</button><button id="journal" disabled>Передати в журнал</button></div><p id="finalmsg" class="error" aria-live="polite"></p><div id="results" hidden></div><p class="muted" id="journalmsg">Без відкриття з платформи журналу передача недоступна. HTML-звіт залишається доступним.</p></section>
+</main><footer>Виключно навчальні умовні карти • без розгортання у реальній інфраструктурі</footer>
+<script>
+'use strict';
+const PLATFORM='https://teacher-platform.a-raionesu.workers.dev';
+const $=id=>document.getElementById(id);
+const scenarios=[
+['Майстерня «РемДеталь»','коробка навчальних деталей','комірник',1,4,0],
+['Поштова дільниця «Лист»','умовна посилка','оператор сортування',2,5,1],
+['Склад «Майстер»','контейнер кріплень','комірник',1,5,2],
+['Навчальний склад коледжу','коробка кабелів','лаборант',2,4,3],
+['Магазин «Папір»','пачка паперу','обліковець',2,5,4],
+['Сервіс «Колесо»','контейнер прокладок','комірник автосервісу',1,4,5],
+['Книгосховище «Текст»','папка каталогів','працівник бібліотеки',1,5,6],
+['Майстерня «Шов»','коробка тканини','обліковець',2,4,7],
+['Підприємство «Світло»','лоток світильників','оператор внутрішньої логістики',1,5,0],
+['Склад «Кольори»','ящик канцелярії','комірник',2,4,1],
+['Пакувальна дільниця «Картон»','порожня тара','пакувальник',1,4,2],
+['Відділ «Гвинт»','коробка шайб','комірник',2,5,3],
+['Магазин «Затишок»','контейнер серветок','продавець',1,4,4],
+['Навчальна лабораторія «Схема»','коробка макетних деталей','лаборант',2,5,5],
+['Майстерня «Меблі»','лоток фурнітури','обліковець',1,5,7]
+];
+const rnd=new Uint32Array(1);TeacherPracticalBridge.random32(rnd);const variantId=rnd[0]%15+1;
+const v=scenarios[variantId-1];
+function transform(r,c,t){if(t>=4)c=6-c;for(let k=0;k<t%4;k++){[r,c]=[c,6-r]}return r*7+c}
+function makeCorridor(row){let p=[[3,0],[3,1]];let dy=row>3?1:-1;for(let r=3+dy;r!==row+dy;r+=dy)p.push([r,1]);for(let c=2;c<=5;c++)p.push([row,c]);for(let r=row-dy;r!==3-dy;r-=dy)p.push([r,5]);p.push([3,6]);return p.map(([r,c])=>transform(r,c,v[5]))}
+const idealA=makeCorridor(v[3]),idealB=makeCorridor(v[4]);const start=idealA[0],goal=idealA.at(-1);
+const open=new Set([...idealA,...idealB]); // fixed fictional floor plan, not a routing algorithm
+const coords=x=>'ABCDEFG'[x%7]+(Math.floor(x/7)+1);
+let routes={A:[start],B:[start],C:[start]}, active='A',closed=null,frozen=false,finalData=null;
+const journalBridge=window.TeacherPracticalBridge;if(journalBridge.embedded){$('finish').textContent='Здати роботу';$('journal').hidden=true;$('journalmsg').textContent='HTML-звіт доступний після виконання роботи; статус збереження роботи в журналі.';}
+const names={A:'А',B:'Б',C:'В'};
+function adjacent(a,b){return Math.abs(Math.floor(a/7)-Math.floor(b/7))+Math.abs(a%7-b%7)===1}
+function complete(path,blocked=null){return path.length>1&&path[0]===start&&path.at(-1)===goal&&path.length===new Set(path).size&&path.every((x,i)=>open.has(x)&&x!==blocked&&(!i||adjacent(path[i-1],x)))}
+function exclusives(){return routes.A.slice(1,-1).filter(x=>!routes.B.includes(x))}
+function canEvent(){return complete(routes.A)&&complete(routes.B)&&exclusives().length>0}
+function render(){
+ $('task').textContent='Варіант '+variantId+' • '+v[0]+' • '+v[2]+' має доставити '+v[1]+'. Старт '+coords(start)+', пункт доставки '+coords(goal)+'.';
+ ['A','B','C'].forEach(k=>{$('tab'+k).classList.toggle('sel',active===k);$('tab'+k).disabled=frozen||(k==='C'&&closed===null);$('stat'+k).textContent=k==='C'&&closed===null?'—':routes[k].length-1});
+ $('event').disabled=frozen||closed!==null||!canEvent();
+ $('undo').disabled=frozen||active!=='C'&&closed!==null||routes[active].length<2;
+ $('clear').disabled=frozen||active!=='C'&&closed!==null||routes[active].length<2;
+ const p=routes[active],map=$('map');map.replaceChildren();
+ for(let i=0;i<49;i++){
+  const b=document.createElement('button');b.type='button';b.className='cell';b.dataset.cell=i;
+  const isClosed=closed!==null&&i===closed, isRack=!open.has(i);
+  const classes=[isRack?'rack':'',isClosed?'closed':'',i===start?'start':'',i===goal?'goal':'',p.includes(i)&&!isClosed?'path':'',p.at(-1)===i?'last':''];
+  b.classList.add(...classes.filter(Boolean));
+  let txt=isRack?'▥':isClosed?'×':i===start?'С':i===goal?'Д':p.includes(i)?String(p.indexOf(i)):'·';
+  b.textContent=txt;let sm=document.createElement('small');sm.textContent=coords(i);b.append(sm);
+  b.setAttribute('aria-label',coords(i)+' '+(isRack?'стелаж':isClosed?'закрито':i===start?'старт':i===goal?'доставка':'прохід'));
+  b.disabled=frozen||isRack||(active==='C'&&isClosed)||(active!=='C'&&closed!==null);
+  b.onclick=()=>add(i);map.append(b);
+ }
+ $('pathtext').textContent='Маршрут '+names[active]+': '+p.map(coords).join(' → ')+(complete(p,active==='C'?closed:null)?' • доставка досягнута.':' • ще не завершено.');
+ if(closed!==null){
+  $('eventText').textContent='Клітинку '+coords(closed)+' позначено закритою. А і Б зафіксовані. Складіть маршрут В (активна вкладка В), не заходьте в закриту клітинку.';
+  $('action').disabled=frozen;$('costC').disabled=frozen;
+ }
+}
+function info(t){$('feedback').textContent=t}
+function add(i){if(frozen||active!=='C'&&closed!==null)return;let p=routes[active];if(p.at(-1)===goal)return info('Маршрут завершено. За потреби скасуйте останній крок.');if(!open.has(i)||active==='C'&&i===closed)return info('Ця клітинка недоступна.');if(p.includes(i))return info('Клітинка вже була на маршруті. Скасуйте крок, якщо потрібно.');if(!adjacent(p.at(-1),i))return info('Оберіть сусідню клітинку; діагоналі та стрибки заборонені.');p.push(i);info('');render()}
+['A','B','C'].forEach(k=>$('tab'+k).onclick=()=>{if(!frozen&&!(k==='C'&&closed===null)){active=k;info('');render()}});
+$('undo').onclick=()=>{if(routes[active].length>1){routes[active].pop();info('');render()}};
+$('clear').onclick=()=>{routes[active]=[start];info('');render()};
+$('event').onclick=()=>{if(!canEvent())return;let x=exclusives();closed=x[Math.floor(x.length/2)];active='C';render();info('Прохід закрито. Оберіть новий маршрут В.')};
+const criteria=[
+'А завершується в пункті доставки без порушень',
+'Б завершується в пункті доставки без порушень',
+'Два початкові маршрути відрізняються (А має клітинку поза Б)',
+'Кількість кроків А пораховано правильно',
+'Кількість кроків Б пораховано правильно',
+'Після закриття проходу вибрано відповідальну дію',
+'В після події допустимий і завершується в пункті доставки',
+'Підрахунок В і порівняння А/Б правильні'];
+function count(id,p){let x=$(id).value;return x!==''&&Number.isInteger(Number(x))&&Number(x)===p.length-1}
+function comparison(){const a=routes.A.length,b=routes.B.length;return a<b?'A':a>b?'B':'tie'}
+function score(){const a=complete(routes.A),b=complete(routes.B),c=closed!==null&&complete(routes.C,closed);return [a,b,a&&b&&exclusives().length>0,a&&count('costA',routes.A),b&&count('costB',routes.B),closed!==null&&$('action').value==='stop',c,c&&count('costC',routes.C)&&a&&b&&$('choice').value===comparison()]}
+const fieldIds=['why','change','safety','conclusion'];
+const fieldTitles=['Порівняння маршрутів','Реакція на зміну умов','Обмеження навчальної моделі','Висновок'];
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
+function tableHTML(p,blocked){let t='<table class="grid" aria-label="Карта маршруту">';for(let r=0;r<7;r++){t+='<tr>';for(let c=0;c<7;c++){let x=r*7+c,cls=x===blocked?'closed':!open.has(x)?'rack':x===start?'start':x===goal?'goal':p.includes(x)?'path':'';let l=x===blocked?'×':x===start?'С':x===goal?'Д':!open.has(x)?'▥':p.includes(x)?p.indexOf(x):'·';t+='<td class="'+cls+'"><b>'+l+'</b><small>'+coords(x)+'</small></td>'}t+='</tr>'}return t+'</table>'}
+$('finish').onclick=()=>{
+ if(frozen)return;
+ if(!$('student').value.trim()){ $('finalmsg').textContent='Спочатку вкажіть прізвище, ім’я і групу.'; $('student').focus();return;}
+ if(fieldIds.some(k=>!$(k).value.trim())){$('finalmsg').textContent='Заповніть усі чотири пояснення перед завершенням.';return;}
+ if(journalBridge.embedded&&fieldIds.map((id,i)=>fieldTitles[i]+': '+$(id).value.trim()).join('\n').length>4000){$('finalmsg').textContent='Скоротіть загальний висновок до 4000 символів для передавання до журналу.';return;}
+ const marks=score(),total=marks.filter(Boolean).length;frozen=true;
+ const answers=[['ПІБ та група',$('student').value.trim()],['Об’єкт',v[1]],['Маршрут А',routes.A.map(coords).join(' → ')],['Маршрут Б',routes.B.map(coords).join(' → ')],['Маршрут В',routes.C.map(coords).join(' → ')],['Кроки А / Б / В (факт)',[routes.A.length-1,routes.B.length-1,routes.C.length-1].join(' / ')],['Мій підрахунок А / Б / В',[$('costA').value,$('costB').value,$('costC').value].join(' / ')],['Мій вибір коротшого шляху',$('choice').selectedOptions[0].textContent],['Закрита клітинка',closed===null?'Подію не відкрито':coords(closed)],['Дія',$('action').selectedOptions[0].textContent],...criteria.map((s,i)=>[s,marks[i]?'1/1':'0/1'])];
+ const notes=fieldIds.map((id,i)=>fieldTitles[i]+': '+$(id).value.trim()).join('\n');
+ finalData={variant:String(variantId)+' · '+v[0],score:total,max:8,answers,notes};
+ $('results').hidden=false;$('results').innerHTML='<div class="result"><strong>Автоматично: '+total+'/8</strong><br>Викладач: до 4 балів за пояснення.</div><ol class="checklist">'+criteria.map((s,i)=>'<li>'+esc(s)+' — <b>'+(marks[i]?'1/1':'0/1')+'</b></li>').join('')+'</ol>';
+ $('finalmsg').textContent=journalBridge.embedded?'Автоматичну перевірку завершено. Зберігаємо роботу…':'Роботу зафіксовано. Збережіть звіт.';$('finish').disabled=true;$('report').disabled=false;
+ document.querySelectorAll('input,select,textarea').forEach(x=>x.disabled=true);render();
+ $('journal').disabled=!(journalBridge.embedded||journalBridge.legacy);if(journalBridge.embedded)submitJournal();
+}
+$('report').onclick=()=>{
+ if(!finalData)return;
+ let html='<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт — Складський робот</title><style>body{font:16px/1.5 system-ui,Arial;color:#203b50;max-width:900px;margin:24px auto;padding:12px}h1,h2,h3{color:#142b43}.badge{padding:12px;background:#e1f4f0;border-left:6px solid #087e83;border-radius:8px}table{border-collapse:collapse;width:100%;table-layout:fixed;overflow-wrap:anywhere}td,th{border:1px solid #bbcdd5;padding:7px;text-align:left}td:first-child{width:37%;font-weight:bold}.grid{max-width:420px;text-align:center;margin:8px 0 20px}.grid td{width:14.285%;min-width:0;height:34px;text-align:center;font-weight:normal;padding:4px}.grid small{display:block;font-size:11px}.grid .rack{background:#506a7c;color:white}.grid .path{background:#c3edeb}.grid .start{background:#ffe9a8}.grid .goal{background:#cdedcc}.grid .closed{background:#fbd0c9;color:#85291e}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4f5;padding:12px;border-radius:8px}</style><h1>Навчальний звіт • урок №28</h1><p>Складський робот | умовна карта</p><p class="badge"><b>'+esc(finalData.variant)+' • '+finalData.score+'/8 автоматично</b><br>до 4 балів — викладач</p><p>С — старт; Д — доставка; ▥ — стелаж; × — закрита клітинка; цифри — порядок проходження.</p>';
+ ['A','B','C'].forEach(k=>{html+='<h2>Маршрут '+names[k]+'</h2>'+tableHTML(routes[k],k==='C'?closed:null)+'<p>'+esc(routes[k].map(coords).join(' → '))+'</p>'});
+ html+='<h2>Виконані завдання та оцінювання</h2><table>'+finalData.answers.map(([k,x])=>'<tr><td>'+esc(k)+'</td><td>'+esc(x)+'</td></tr>').join('')+'</table><h2>Пояснення та висновок</h2><pre>'+esc(finalData.notes)+'</pre><p>Це навчальна настільна задача; відсутні реальні координати та робота з обладнанням.</p></html>';
+ let url=URL.createObjectURL(new Blob([TeacherPracticalBridge.decorate(html)],{type:'text/html;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='Урок_28_звіт_варіант_'+variantId+'.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+let journalPending=false,journalConfirmed=false;
+async function submitJournal(){
+ const bridge=window.TeacherPracticalBridge, sendButton=$('journal'), reportButton=$('report'), status=$('journalmsg');
+ if(journalPending||journalConfirmed||!(finalData)||(!bridge.embedded&&!bridge.legacy))return;
+ journalPending=true;sendButton.disabled=true;
+ if(bridge.embedded){reportButton.disabled=false;sendButton.hidden=true;status.textContent='Зберігаємо роботу в журналі…';}
+ try{
+   const ack=await bridge.submit(finalData);
+   if(bridge.embedded){
+     if(ack.confirmed!==true)throw new Error('Збереження не підтверджено.');
+     journalConfirmed=true;reportButton.disabled=false;sendButton.hidden=true;status.textContent='Здано. Результат збережено в журналі. Завантажте HTML-звіт і, якщо вимагається, прикріпіть до завдання в Google Classroom.';
+   }else{status.textContent='Результат передано у вікно журналу. Перевірте його появу там; HTML-звіт прикріпіть окремо.';}
+ }catch(error){
+   if(bridge.embedded){reportButton.disabled=false;sendButton.hidden=false;sendButton.textContent='Повторити здачу';}
+   status.textContent=error?.message||'Збереження не підтверджено. Повторіть здачу.';sendButton.disabled=false;
+ }finally{journalPending=false;if(bridge.embedded)$('finalmsg').textContent=journalConfirmed?'Роботу здано.':'Результат зафіксовано; очікуємо підтвердження з журналу.';}
+}
+$('journal').onclick=submitJournal;
+render();
+</script></body></html>

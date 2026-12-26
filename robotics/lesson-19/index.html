@@ -1,0 +1,166 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="teacher-platform-embed" content="v2">
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Збери автоматичну систему</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#edf5f6;color:#203b50;font:16px/1.55 system-ui,Arial}header{background:#142b43;color:white;padding:26px 18px;border-bottom:6px solid #087e83}header p{color:#bce7e5;max-width:1000px;margin:4px auto}h1{font-size:clamp(26px,5vw,43px);max-width:1000px;margin:4px auto 10px;line-height:1.18}main{max-width:1030px;margin:auto;padding:18px}section{background:white;border:1px solid #c7dadd;border-radius:14px;margin-bottom:15px;padding:18px;box-shadow:0 4px 13px #142b4309}h2{font-size:22px;margin:0 0 10px}h3{font-size:17px}button,input,select,textarea{font:inherit}button{background:#087e83;color:white;border:none;border-radius:8px;padding:12px 17px;min-height:44px;cursor:pointer;font-weight:700}button.secondary{background:#edf6f6;color:#142b43;border:1px solid #b8d0d0}button:disabled{opacity:.45;cursor:not-allowed}input,select,textarea{width:100%;min-height:44px;border:1px solid #9ab9c1;border-radius:7px;padding:9px;color:#142b43;background:white}textarea{min-height:80px;resize:vertical}label{display:block;font-weight:600;margin-bottom:7px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid>div{min-width:0}.note{background:#eaf4f4;border-left:5px solid #087e83;padding:12px 14px;margin:10px 0}.warn{background:#fff2d7;border-left:5px solid #bb7b00;padding:10px}.row{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.tag{font-size:13px;font-weight:700;color:#087e83;letter-spacing:.06em}.viz{max-width:100%;border:1px solid #bad0d4;border-radius:10px;background:#f6fbfb}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}th,td{overflow-wrap:anywhere;border:1px solid #c7dadd;padding:8px;text-align:left;vertical-align:top}th{background:#eaf4f4}.good{color:#12693e}.bad{color:#aa341f}.hidden{display:none!important}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}.score{font:700 36px system-ui;color:#087e83}.status{min-height:1.5em}.small{font-size:14px;color:#456270}#criteria p{margin:4px 0}svg text{font-family:system-ui,Arial}@media(max-width:620px){main{padding:10px}section{padding:14px}.grid{grid-template-columns:1fr}.row button{flex:1 1 auto}table{font-size:12px}th,td{padding:5px}header{padding:18px 12px}}[hidden]{display:none!important}</style></head><body>
+<header><p>ОСНОВИ АВТОМАТИКИ ТА РОБОТОТЕХНІКИ / УРОК 19 / ГРУПА 35</p><h1>Збери автоматичну систему</h1><p>Віртуальна майстерня • 15 навчальних сценаріїв • 8 + 4 бали</p></header><main>
+<section id="intro"><h2>1. Початок роботи</h2><p>Працюємо лише з умовною навчальною моделлю, без підключення фізичних пристроїв. Завдання підходить для ПК та смартфона.</p><label for="name">ПІБ студента (лише для звіту)</label><input id="name" maxlength="120" autocomplete="off" placeholder="Прізвище та ім’я"><div class="row"><button id="start">Отримати випадковий варіант</button></div><p id="startState" role="status"></p></section>
+<section id="brief" hidden><div class="tag">ВАШ ВАРІАНТ</div><h2 id="caseTitle"></h2><div class="note" id="caseText"></div><p class="small">Значення навчальні, не є параметрами справжньої установки. У разі помилки чи відмови реального обладнання діють за інструкцією та звертаються до відповідального фахівця.</p></section>
+<div id="work" hidden><section><h2>2. Оберіть блоки системи</h2><p>Укажіть блоки відповідно до вимог. Датчик спостерігає, контролер опрацьовує, виконавчий пристрій виконує дію.</p><div class="grid"><div><label>Датчик<select id="sensor"></select></label></div><div><label>Контролер<select id="controller"></select></label></div><div><label>Виконавчий пристрій<select id="actuator"></select></label></div><div><label>Живлення (умовна модель)<select id="power"></select></label></div></div><h2>3. Проведіть зв’язки</h2><p>Оберіть напрям двох інформаційних стрілок і зв'язок живлення. На схемі буде відображено саме ваше рішення.</p><div class="grid"><div><label>Вхідний сигнал<select id="edge1"></select></label></div><div><label>Команда керування<select id="edge2"></select></label></div><div><label>Живлення блоків<select id="edge3"></select></label></div></div><div id="scheme" class="viz"></div></section><section><h2>4. Функціональна перевірка</h2><p>За вимогами перевірте три значення. Вимога — це критерій, а фактична реакція залежить від побудованої схеми. Натисніть «Перевірити схему», проаналізуйте результати. За потреби виправте блоки та стрілки.</p><button id="test">Перевірити схему</button><div id="testState" class="status" role="status"></div><div id="table"></div></section></div>
+<section id="finish" hidden><h2>Висновок і завершення</h2><p>Викладач додатково оцінює пояснення (4 бали): чіткість, аргументацію, аналіз роботи та самостійний висновок. Заповніть 3 поля.</p><label>Чому обрали таке рішення?<textarea id="n1" maxlength="1500" placeholder="Поясніть зв'язок із вимогами вашого варіанта."></textarea></label><label>Що показала перевірка?<textarea id="n2" maxlength="1500" placeholder="Наведіть конкретний вхід, фактичний результат і очікування."></textarea></label><label>Що зробили б у разі несправності? Висновок<textarea id="n3" maxlength="1500" placeholder="Обґрунтуйте безпечне рішення, вкажіть обмеження моделі."></textarea></label><div class="row"><button id="final">Завершити та оцінити</button></div><div id="finishState" role="status"></div><div id="results" hidden><div class="score" id="score"></div><p>Автоматичні бали з 8. Ще до 4 балів перевірить викладач. Після завершення відповіді зафіксовано.</p><div id="criteria"></div><div class="row"><button id="download">Завантажити HTML-звіт</button><button id="send" class="secondary">Передати автоматичний результат у журнал</button></div><p class="small" id="sendState">Якщо тренажер відкрито напряму, збережіть HTML-звіт і прикріпіть його в Classroom. Передача доступна лише із журналу.</p></div></section></main>
+<script>
+"use strict";const V=[{"id": 1, "title": "Освітлення макета майстерні", "job": "Слюсар-ремонтник", "measurement": "освітленість", "sensor": "датчик освітленості", "actuator": "світлодіодна лампа", "unit": "лк", "lo": 30, "hi": 80, "higher": false}, {"id": 2, "title": "Полив рослини в навчальному горщику", "job": "Садівник", "measurement": "вологість ґрунту", "sensor": "датчик вологості ґрунту", "actuator": "модель помпи", "unit": "%", "lo": 25, "hi": 45, "higher": false}, {"id": 3, "title": "Вентилятор макета кімнати", "job": "Монтажник", "measurement": "температура", "sensor": "датчик температури", "actuator": "міні-вентилятор", "unit": "°C", "lo": 24, "hi": 30, "higher": true}, {"id": 4, "title": "Підсвічення вітрини", "job": "Оформлювач вітрин", "measurement": "освітленість", "sensor": "датчик освітленості", "actuator": "світлодіодна лампа", "unit": "лк", "lo": 40, "hi": 75, "higher": false}, {"id": 5, "title": "Полив макета теплиці", "job": "Садівник", "measurement": "вологість ґрунту", "sensor": "датчик вологості ґрунту", "actuator": "модель помпи", "unit": "%", "lo": 30, "hi": 55, "higher": false}, {"id": 6, "title": "Провітрювання макета офісу", "job": "Офісний службовець", "measurement": "температура", "sensor": "датчик температури", "actuator": "міні-вентилятор", "unit": "°C", "lo": 23, "hi": 29, "higher": true}, {"id": 7, "title": "Індикація заповнення навчальної ємності", "job": "Оператор поштового зв’язку", "measurement": "рівень води", "sensor": "датчик рівня води", "actuator": "світлодіодний індикатор", "unit": "%", "lo": 55, "hi": 75, "higher": true}, {"id": 8, "title": "Підсвічення макета складського стелажа", "job": "Комірник", "measurement": "освітленість", "sensor": "датчик освітленості", "actuator": "світлодіодна лампа", "unit": "лк", "lo": 25, "hi": 65, "higher": false}, {"id": 9, "title": "Полив макета клумби", "job": "Працівник благоустрою", "measurement": "вологість ґрунту", "sensor": "датчик вологості ґрунту", "actuator": "модель помпи", "unit": "%", "lo": 35, "hi": 60, "higher": false}, {"id": 10, "title": "Індикація низького рівня умовної ємності", "job": "Обліковець", "measurement": "рівень води", "sensor": "датчик рівня води", "actuator": "світлодіодний індикатор", "unit": "%", "lo": 20, "hi": 40, "higher": false}, {"id": 11, "title": "Охолодження настільного макета шафи", "job": "Механік", "measurement": "температура", "sensor": "датчик температури", "actuator": "міні-вентилятор", "unit": "°C", "lo": 28, "hi": 34, "higher": true}, {"id": 12, "title": "Підсвічення демонстраційного стенда", "job": "Викладач", "measurement": "освітленість", "sensor": "датчик освітленості", "actuator": "світлодіодна лампа", "unit": "лк", "lo": 35, "hi": 70, "higher": false}, {"id": 13, "title": "Полив макета зеленої зони", "job": "Ландшафтний дизайнер", "measurement": "вологість ґрунту", "sensor": "датчик вологості ґрунту", "actuator": "модель помпи", "unit": "%", "lo": 20, "hi": 50, "higher": false}, {"id": 14, "title": "Провітрювання настільної навчальної моделі", "job": "Електромонтер", "measurement": "температура", "sensor": "датчик температури", "actuator": "міні-вентилятор", "unit": "°C", "lo": 25, "hi": 32, "higher": true}, {"id": 15, "title": "Індикація наповнення демонстраційного резервуара", "job": "Продавець", "measurement": "рівень води", "sensor": "датчик рівня води", "actuator": "світлодіодний індикатор", "unit": "%", "lo": 60, "hi": 85, "higher": true}],TITLE="Збери автоматичну систему",platform='https://teacher-platform.a-raionesu.workers.dev', $=id=>document.getElementById(id);
+let v=null,locked=false,resultData=null,reportHtml='',run=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function options(id,values){$(id).replaceChildren(new Option('— оберіть —',''),...values.map(s=>new Option(s,s)))}
+const journalBridge=window.TeacherPracticalBridge;
+function broadcastEnabled(){return journalBridge.embedded||journalBridge.legacy}
+if(journalBridge.embedded){$('download').disabled=true;$('send').hidden=true;$('final').textContent='Здати роботу';$('sendState').textContent='HTML-звіт доступний після виконання роботи; статус збереження роботи в журналі.';}
+$('start').onclick=()=>{if(!$('name').value.trim()){$('startState').textContent='Введіть ПІБ.';return}if(v)return;v=V[Math.floor(TeacherPracticalBridge.random32(new Uint32Array(1))[0]/4294967296*V.length)];init()};
+function init(){ $('start').disabled=$('name').disabled=true;$('startState').textContent='Варіант закріплено.';for(const x of ['brief','work','finish'])$(x).hidden=false;$('caseTitle').textContent='№'+v.id+' · '+v.title+' ('+v.job+')';setup() }
+function finish(){
+ if(!v||locked)return;
+ const notes=['n1','n2','n3'].map(id=>$(id).value.trim());if(notes.some(x=>!x)){ $('finishState').textContent='Заповніть усі три поля висновку.';return }
+ if(!run){$('finishState').textContent='Спочатку виконайте перевірку моделі.';return}
+ const {checks,answers,artifact}=evaluate();const score=checks.filter(x=>x[1]).length;
+ const n=['Чому обране рішення: '+notes[0],'Аналіз перевірки: '+notes[1],'Висновок: '+notes[2]].join('\n');
+ if(journalBridge.embedded&&n.length>4000){$('finishState').textContent='Скоротіть загальний висновок до 4000 символів, щоб надіслати роботу до журналу.';return;}
+ resultData={variant:String(v.id)+' · '+v.title+' · '+v.job,score,max:8,answers:answers.concat(checks.map(([k,b])=>[k,b?'1 бал':'0 балів'])),notes:n};
+ const rows=resultData.answers.map(([k,x])=>'<tr><th>'+esc(k)+'</th><td>'+esc(x)+'</td></tr>').join('');
+ reportHtml='<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Навчальний звіт</title><style>body{font:16px system-ui,Arial;color:#152b40;margin:auto;padding:24px;max-width:850px;line-height:1.5}h1{color:#075f60}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{text-align:left;border:1px solid #c8d8df;padding:10px;overflow-wrap:anywhere}th{width:39%;background:#eef5f5}p{white-space:pre-wrap}svg{width:100%;max-width:850px;height:auto}small{color:#506779}</style><h1>'+esc(TITLE)+'</h1><p><b>ПІБ:</b> '+esc($('name').value.trim())+'<br><b>Варіант:</b> '+esc(resultData.variant)+'<br><b>Автоматична оцінка:</b> '+score+' / 8; до 4 балів перевірить викладач</p>'+artifact+'<h2>Робота та критерії</h2><table>'+rows+'</table><h2>Пояснення студента</h2><p>'+esc(n)+'</p><p><small>Лише навчальна симуляція. Дата формування: '+esc(new Date().toLocaleString('uk-UA'))+'</small></p></html>';
+ locked=true;document.querySelectorAll('#work input,#work select,#work button,#finish textarea,#final').forEach(x=>x.disabled=true);
+ $('score').textContent=score+' / 8';$('criteria').replaceChildren(...checks.map(([k,b])=>{let p=document.createElement('p');p.className=b?'good':'bad';p.textContent=(b?'✓ ':'✗ ')+k;return p}));
+ $('results').hidden=false;$('finishState').textContent=journalBridge.embedded?'Автоматичну перевірку завершено. Зберігаємо роботу…':'Роботу зафіксовано.';$('send').disabled=!broadcastEnabled();$('results').scrollIntoView({behavior:'smooth'});if(journalBridge.embedded)submitJournal();
+}
+$('final').onclick=finish;
+$('download').onclick=()=>{if(!locked)return;const a=document.createElement('a'),u=URL.createObjectURL(new Blob([TeacherPracticalBridge.decorate(reportHtml)],{type:'text/html;charset=utf-8'}));a.href=u;a.download='Звіт_урок_19_варіант_'+v.id+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+let journalPending=false,journalConfirmed=false;
+async function submitJournal(){
+ const bridge=window.TeacherPracticalBridge, sendButton=$('send'), reportButton=$('download'), status=$('sendState');
+ if(journalPending||journalConfirmed||!(locked)||(!bridge.embedded&&!bridge.legacy))return;
+ journalPending=true;sendButton.disabled=true;
+ if(bridge.embedded){reportButton.disabled=false;sendButton.hidden=true;status.textContent='Зберігаємо роботу в журналі…';}
+ try{
+   const ack=await bridge.submit(resultData);
+   if(bridge.embedded){
+     if(ack.confirmed!==true)throw new Error('Збереження не підтверджено.');
+     journalConfirmed=true;reportButton.disabled=false;sendButton.hidden=true;status.textContent='Здано. Результат збережено в журналі. Завантажте HTML-звіт і, якщо вимагається, прикріпіть до завдання в Google Classroom.';
+   }else{status.textContent='Результат передано у вікно журналу. Перевірте його появу там; HTML-звіт прикріпіть окремо.';sendButton.disabled=false;}
+ }catch(error){
+   if(bridge.embedded){reportButton.disabled=false;sendButton.hidden=false;sendButton.textContent='Повторити здачу';}
+   status.textContent=error?.message||'Збереження не підтверджено. Повторіть здачу.';sendButton.disabled=false;
+ }finally{journalPending=false;if(bridge.embedded)$('finishState').textContent=journalConfirmed?'Роботу здано.':'Результат зафіксовано; очікуємо підтвердження з журналу.';}
+}
+$('send').onclick=submitJournal;
+const C='віртуальний програмований контролер',P='умовне стабілізоване низьковольтне джерело',E1='датчик → контролер',E2='контролер → виконавчий пристрій',E3='джерело → усі електронні блоки';
+function val(id){return $(id).value}
+function setup(){
+ const sensors=['датчик освітленості','датчик вологості ґрунту','датчик температури','датчик рівня води','датчик звуку'];
+ options('sensor',sensors);options('controller',[C,'механічний перемикач без обробки','світлодіодний індикатор']);options('actuator',['світлодіодна лампа','модель помпи','міні-вентилятор','світлодіодний індикатор','екран вимірювання']);
+ options('power',[P,'лише інформаційний кабель','живлення від датчика']);
+ options('edge1',[E1,'контролер → датчик','датчик → виконавчий пристрій','немає зв’язку']);options('edge2',[E2,'виконавчий пристрій → контролер','джерело → контролер','немає зв’язку']);options('edge3',[E3,'контролер → джерело','джерело → лише датчик','немає зв’язку']);
+ let thr=Math.round((v.lo+v.hi)/2);$('caseText').textContent='Потрібно, щоб система вимірювала '+v.measurement+' у '+v.unit+' та активувала '+v.actuator+' за умови '+(v.higher?'x ≥ ':'x ≤ ')+thr+'; інакше вихід вимкнений. Умовна модель використовує програмований контролер і низьковольтне живлення всіх електронних блоків. За відмови датчика вихід вимкнено. Побудуйте функціональну схему, а не електричне коло.';
+ document.querySelectorAll('#work select').forEach(el=>el.onchange=()=>{run=null;$('table').textContent='';$('testState').textContent='Схема змінена — повторіть перевірку.';draw()});draw();
+}
+function draw(){
+ const w=680,h=390;const a=(x,y,tx,ty,col='#087e83',dash='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+tx+'" y2="'+ty+'" stroke="'+col+'" stroke-width="3" '+(dash?'stroke-dasharray="7 5"':'')+' marker-end="url(#arr)"/>';
+ const box=(x,y,label,txt)=>{let words=txt?txt.split(' '):['не','обрано'],lines=[],cur='';for(let word of words){if((cur+' '+word).length>26){lines.push(cur);cur=word}else cur+=(cur?' ':'')+word}if(cur)lines.push(cur);return '<rect x="'+x+'" y="'+y+'" width="200" height="116" rx="12" fill="#fff" stroke="#087e83" stroke-width="2"/><text x="'+(x+100)+'" y="'+(y+24)+'" fill="#087e83" font-size="14" font-weight="bold" text-anchor="middle">'+label+'</text>'+lines.slice(0,3).map((l,i)=>'<text x="'+(x+100)+'" y="'+(y+53+i*20)+'" font-size="15" fill="#142b43" text-anchor="middle">'+esc(l)+'</text>').join('')};
+ let lines='';let e1=val('edge1'),e2=val('edge2'),e3=val('edge3');
+ if(e1===E1)lines+=a(220,118,240,118);else if(e1==='контролер → датчик')lines+=a(240,118,220,118,'#aa341f');else if(e1==='датчик → виконавчий пристрій')lines+=a(120,60,560,60,'#aa341f');
+ if(e2===E2)lines+=a(440,118,460,118);else if(e2==='виконавчий пристрій → контролер')lines+=a(460,118,440,118,'#aa341f');else if(e2==='джерело → контролер')lines+=a(340,253,340,177,'#aa341f');
+ if(e3===E3){lines+=a(340,253,120,177,'#796d27',1)+a(340,253,340,177,'#796d27',1)+a(340,253,560,177,'#796d27',1)}else if(e3==='контролер → джерело')lines+=a(340,177,340,253,'#aa341f',1);else if(e3==='джерело → лише датчик')lines+=a(340,253,120,177,'#aa341f',1);
+ $('scheme').innerHTML='<svg viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Структурна схема обраної системи"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#087e83"/></marker></defs><rect width="680" height="390" fill="#f6fbfb" rx="10"/>'+lines+box(20,60,'ДАТЧИК',val('sensor'))+box(240,60,'КОНТРОЛЕР',val('controller'))+box(460,60,'ВИКОНАВЕЦЬ',val('actuator'))+box(240,253,'ЖИВЛЕННЯ',val('power'))+'<text x="20" y="22" font-size="15" fill="#142b43">Інформаційні зв’язки — суцільні; живлення — пунктирне.</text></svg>';
+}
+function calc(x){
+ const inputOK=val('sensor')===v.sensor&&val('edge1')===E1,controlOK=val('controller')===C,actOK=val('actuator')===v.actuator&&val('edge2')===E2,powerOK=val('power')===P&&val('edge3')===E3;
+ if(!powerOK)return 'немає живлення';
+ if(!inputOK)return 'немає коректного сигналу';if(!controlOK)return 'немає обробки';if(!actOK)return 'неправильний виконавець/зв’язок';
+ if(x===null)return 'ВИМК';const thr=Math.round((v.lo+v.hi)/2);return (v.higher?x>=thr:x<=thr)?'УВІМК':'ВИМК';
+}
+function test(){
+ const thr=Math.round((v.lo+v.hi)/2),xs=[v.lo,thr,v.hi,null];
+ run=xs.map(x=>({x,expected:x===null?'ВИМК':(v.higher?x>=thr:x<=thr)?'УВІМК':'ВИМК',actual:calc(x)}));$('testState').textContent='Перевірено '+run.length+' умов; збігів '+run.filter(t=>t.actual===t.expected).length+'.';$('table').innerHTML=tableHTML(run);
+}
+function tableHTML(rs){return '<table><thead><tr><th>Вхід</th><th>Очікування</th><th>Фактичний вихід</th><th>Результат</th></tr></thead><tbody>'+rs.map(t=>'<tr><td>'+esc(t.x===null?'відмова':t.x+' '+v.unit)+'</td><td>'+esc(t.expected)+'</td><td>'+esc(t.actual)+'</td><td>'+ (t.expected===t.actual?'✓ збіг':'✗ розбіжність')+'</td></tr>').join('')+'</tbody></table>'}
+$('test').onclick=test;
+function evaluate(){let fields=[['Датчик','sensor',v.sensor],['Контролер','controller',C],['Виконавчий пристрій','actuator',v.actuator],['Джерело живлення','power',P],['Вхідна стрілка','edge1',E1],['Вихідна стрілка','edge2',E2],['Стрілки живлення','edge3',E3]];let checks=fields.map(([l,id,c])=>[l,val(id)===c]);checks.push(['Функціональна перевірка: всі чотири умови',run.every(t=>t.expected===t.actual)]);return {checks,answers:fields.map(([l,id])=>[l,val(id)]).concat(run.map(t=>['Вхід '+(t.x===null?'відмова':t.x+' '+v.unit),t.expected+' / '+t.actual])),artifact:'<h2>Структурна схема студента</h2>'+$('scheme').innerHTML+'<h2>Журнал випробувань</h2>'+tableHTML(run)}}
+
+</script></body></html>
