@@ -1,6 +1,5 @@
 <!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none';img-src data:;base-uri 'none';form-action 'none'">
 <meta name="teacher-platform-embed" content="v2">
-<meta name="teacher-platform-embed" content="v2">
 <script>
 (()=>{
   'use strict';
@@ -50,7 +49,16 @@
   }
   function finish(error,value){
     const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
-    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+    if(error){p.reject(error);setTimeout(fallback,0)}else{
+      confirmed=true;
+      // The recovery-panel retry can succeed without calling the trainer's
+      // original submit handler. Reflect the genuine ACK in either UI path.
+      for(const id of ['sendState','sendstatus','sendStatus']){
+        const el=document.getElementById(id);if(el)el.textContent='Роботу збережено в журналі. HTML-звіт доступний; додайте його до Classroom, якщо він потрібний за завданням.';
+      }
+      for(const id of ['send','sendJournal']){const el=document.getElementById(id);if(el)el.disabled=true}
+      p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true
+    }
   }
   window.addEventListener('message',event=>{
     const m=event.data;
@@ -107,24 +115,24 @@ function finalise(criteria,answers){
   const li=criteria.map(([k,b])=>'<li>'+esc(k)+' — '+(b?'1 бал':'0 балів')+'</li>').join('');
   $('status').innerHTML='<strong>Автоматичний результат: '+score+'/8.</strong><br>Викладач перевіряє пояснення окремо (до 4 балів).<ul>'+li+'</ul>';
   document.querySelectorAll('input,select,textarea,button').forEach(el=>{if(!['report','send'].includes(el.id))el.disabled=true});
-  $('report').disabled=false;$('send').disabled=!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy);if(TeacherPracticalBridge.embedded){$('send').textContent='Надіслати роботу';set('sendstatus','Після підтвердження збереження в журналі стане доступним HTML-звіт.')}
+  $('report').disabled=false;$('send').disabled=!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy);if(TeacherPracticalBridge.embedded){$('send').textContent='Надіслати роботу';set('sendstatus','HTML-звіт доступний уже зараз. До підтвердження журналу він матиме відповідну позначку; за потреби повторіть надсилання.')}
   $('report').onclick=()=>save('<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт уроку '+LESSON+'</title><style>body{font:16px Arial;max-width:950px;margin:24px auto;padding:18px;color:#12324b}h1,h2{color:#087e81}th,td{border:1px solid #aac0c5;padding:9px;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}table{width:100%;border-collapse:collapse;table-layout:fixed}th{width:32%}p{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Основи кібербезпеки · Урок '+LESSON+'</h1><p>ПІБ: '+esc(name)+'\nВаріант: '+v.id+' · '+esc(v.job)+'\nПідприємство: '+esc(v.org)+'</p><h2>Результат: '+score+'/8 автоматично + до 4 вручну</h2><table>'+answers.map(([k,z])=>'<tr><th>'+esc(k)+'</th><td>'+esc(z)+'</td></tr>').join('')+'</table><h2>Перевірка критеріїв</h2><ul>'+li+'</ul><h2>Власне пояснення</h2><p>'+esc(reason)+'</p><p>Навчальні дані; жодних справжніх секретних ключів, паролів чи мережевих параметрів.</p></html>');
-  $('send').onclick=async()=>{if($('send').disabled||journalConfirmed)return;$('send').disabled=true;set('sendstatus','Зберігаю роботу в електронному журналі…');try{const ack=await TeacherPracticalBridge.submit(resultData);if(ack.confirmed){journalConfirmed=true;$('report').disabled=false;set('sendstatus','Роботу збережено в журналі. Тепер завантажте HTML-звіт і додайте його в Google Classroom.')}else{set('sendstatus','Повідомлення передано у вікно журналу. Збереження не підтверджено цією сторінкою.')}}catch(error){set('sendstatus',error?.message||'Збереження не підтверджено. Повторіть здачу.');$('send').disabled=false}};
+  $('send').onclick=async()=>{if($('send').disabled||journalConfirmed)return;$('send').disabled=true;set('sendstatus','Зберігаю роботу в електронному журналі…');try{const ack=await TeacherPracticalBridge.submit(resultData);if(ack.confirmed){journalConfirmed=true;$('report').disabled=false;set('sendstatus','Роботу збережено в журналі. HTML-звіт доступний; додайте його до Classroom, якщо він потрібний за завданням.')}else{set('sendstatus','Повідомлення передано у вікно журналу. Збереження не підтверджено цією сторінкою.')}}catch(error){set('sendstatus',error?.message||'Збереження не підтверджено. Повторіть здачу.');$('send').disabled=false}};
 }
 set('variant','Варіант '+v.id+' · '+v.job);set('org',v.org+' · '+v.doc);
-if(TeacherPracticalBridge.embedded){set('sendstatus','Після підтвердження збереження в журналі стане доступним HTML-звіт.')}else if(!TeacherPracticalBridge.legacy)set('sendstatus','Передавання в журнал доступне, якщо тренажер відкрито з платформи викладача.');
+if(TeacherPracticalBridge.embedded){set('sendstatus','Після завершення роботи HTML-звіт буде доступний незалежно від підтвердження журналу.')}else if(!TeacherPracticalBridge.legacy)set('sendstatus','Передавання в журнал доступне, якщо тренажер відкрито з платформи викладача.');
 if(demo)set('demo','ДЕМОНСТРАЦІЯ — не оцінюється');
 
-let key=null,iv=null,cipher=null,restored=null,ha=null,hb=null,pair=null,sig=null,va=null,vb=null;
+let key=null,iv=null,cipher=null,restored=null,ha=null,hb=null,pair=null,sig=null,va=null,vb=null,busy=0;
 set('orig',v.original);set('doca',v.original);set('docb',v.altered);
 let target=v.host, certHost=v.cert===1?'other.example.invalid':target, expired=v.cert===2;
 set('cert','Запитана адреса: '+target+'\nСертифікат (модель): '+certHost+'\nСтрок дії: '+(expired?'закінчився':'чинний')+'\nЛанцюжок довіри: підтверджено (умовно)\nСтатус відкликання: без повідомлень про відкликання (умовно)');
 choices('certChoice','Рішення після перевірки умовної картки',[['allow','Адреса й строк узгоджуються; додатково перевірю довіру і сервіс'],['stop','Припинити, не вводити дані; перевірити офіційну адресу / звернутися до підтримки'],['ignore','Проігнорувати попередження і ввести пароль']]);
-const transport=[['vpn','Доступ працівника до внутрішнього ресурсу організації лише за дозволом адміністратора.'],['https','Відкриття офіційного вебсайту для заповнення форми.'],['mobile','Фінансова дія через невідому відкриту Wi-Fi-мережу.']][v.case];
+const transport=[['vpn','Працівник має дозвіл адміністратора; внутрішній ресурс організації недоступний з Інтернету, затверджено доступ через корпоративний VPN.'],['https','На довіреній мережі відкриваєте публічний офіційний вебсайт для заповнення форми; корпоративний VPN не потрібен.'],['mobile','Потрібно виконати фінансову дію, але Wi-Fi невідомий і відкритий. Доступна довірена мобільна мережа або можливість відкласти операцію; оберіть найобережнішу дію.']][v.case];
 choices('transport',transport[1],[['https','Перевірити правильний домен і HTTPS без попереджень'],['vpn','Використати погоджений корпоративний VPN, автентифікацію і HTTPS де потрібно'],['mobile','Відкласти або перейти на довірену мобільну мережу, перевірити адресу та HTTPS'],['off','Вимкнути перевірку сертифікатів']]);
 choices('purpose','Партнер має переконатися, що документ не змінили та що підписувач підтверджений. Оберіть найвідповідніше рішення.',[['sign','Належний електронний підпис; перевірка підпису, сертифіката й повноважень'],['aes','Лише шифрування AES без перевірки автора'],['hash','Лише текстовий хеш із того самого листа'],['vpn','Лише VPN']]);
-set('prompt','Поясніть різницю між шифруванням і хешем; що підтверджує навчальна перевірка підпису і чому вона не є КЕП; чому ви обрали відповідні HTTPS/VPN/підпис; як діяти при проблемі з сертифікатом.');
-async function run(btn,fn){ if(done)return;const b=$(btn);b.disabled=true;try{if(!crypto.subtle)throw Error('Потрібен HTTPS або localhost для Web Crypto.');await fn()}catch(e){set('status','Помилка: '+e.message)}finally{if(!done)b.disabled=false}}
+set('prompt','Поясніть різницю між шифруванням і хешем; що підтверджує навчальна перевірка підпису і чому вона не є КЕП; чому ви обрали відповідні HTTPS/VPN/підпис; як діяти при проблемі з сертифікатом. За кожне з чотирьох обґрунтованих пояснень — до 1 бала.');
+async function run(btn,fn){ if(done)return;const b=$(btn);b.disabled=true;busy++;$('finish').disabled=true;try{if(!crypto.subtle)throw Error('Потрібен HTTPS або localhost для Web Crypto.');await fn()}catch(e){set('status','Помилка: '+e.message)}finally{busy--;if(!done){b.disabled=false;$('finish').disabled=busy>0}}}
 $('encrypt').onclick=()=>run('encrypt',async()=>{ $('decrypt').disabled=true;restored=null;set('plain','Відновлений текст ще не отримано.');key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);iv=crypto.getRandomValues(new Uint8Array(12));cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(v.original));set('cipher','IV (hex): '+hex(iv)+'\nШифротекст + тег (Base64): '+b64(cipher));$('decrypt').disabled=false});
 $('decrypt').onclick=()=>run('decrypt',async()=>{restored=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher));set('plain',restored+'\n\n'+(restored===v.original?'Збігається з оригіналом.':'Не збігається.'))});
 $('hash').onclick=()=>run('hash',async()=>{ha=hex(await crypto.subtle.digest('SHA-256',enc.encode(v.original)));hb=hex(await crypto.subtle.digest('SHA-256',enc.encode(v.altered)));set('hasha',ha);set('hashb',hb)});

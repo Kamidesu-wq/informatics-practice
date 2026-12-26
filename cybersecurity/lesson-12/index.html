@@ -2,7 +2,6 @@
 <html lang="uk">
 <head><meta charset="utf-8">
 <meta name="teacher-platform-embed" content="v2">
-<meta name="teacher-platform-embed" content="v2">
 <script>
 (()=>{
   'use strict';
@@ -52,7 +51,16 @@
   }
   function finish(error,value){
     const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
-    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+    if(error){p.reject(error);setTimeout(fallback,0)}else{
+      confirmed=true;
+      // The recovery-panel retry can succeed without calling the trainer's
+      // original submit handler. Reflect the genuine ACK in either UI path.
+      for(const id of ['sendState','sendstatus','sendStatus']){
+        const el=document.getElementById(id);if(el)el.textContent='Роботу збережено в журналі. HTML-звіт доступний; додайте його до Classroom, якщо він потрібний за завданням.';
+      }
+      for(const id of ['send','sendJournal']){const el=document.getElementById(id);if(el)el.disabled=true}
+      p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true
+    }
   }
   window.addEventListener('message',event=>{
     const m=event.data;
@@ -97,7 +105,7 @@
 <div class="panel"><h2>3. Симулюйте інцидент та відновіть файли</h2><p>Після запуску інциденту не можна створювати нові резервні копії. Ураженим буде умовний оригінал, папка того самого диска і синхронізована папка; зовнішня копія збережеться, якщо її від’єднати. Оберіть знімок з потрібною версією для відновлення.</p><div class="actions"><button id="incident" class="danger">Симулювати втрату даних</button></div><div id="incidentStatus" class="status" role="status">Інцидент ще не розпочато.</div>
 <label class="field" for="restoreSource">Джерело знімка для відновлення</label><select id="restoreSource" disabled><option value="">Спочатку запустіть інцидент</option></select><div class="actions"><button id="restore" disabled>Відновити з вибраного знімка</button></div><div id="restoreStatus" class="status" role="status">Відновлення ще не проводилося.</div><div id="restored" class="grid"></div></div>
 <div class="panel"><h2>4. Перевірте цілісність SHA-256</h2><p>Тренажер обчислить справжній SHA-256 для вмісту кожного відновленого документа та порівняє його з еталоном версії 2, зафіксованим до інциденту. Однакові назви не підтверджують однаковості даних.</p><button id="verify" disabled>Обчислити та порівняти хеші</button><div id="verifyStatus" class="status" role="status">Потрібно виконати відновлення.</div><div id="hashes" class="grid"></div></div>
-<div class="panel"><h2>5. Поясніть рішення</h2><label class="field" for="why">Чому ці дані та місця резервування є пріоритетними? (до 2 балів вручну)</label><textarea id="why" maxlength="1000" placeholder="Обґрунтуйте вибір файлів, незалежність копій та правило 3–2–1."></textarea><label class="field" for="reflection">Як діятимете після інциденту та як перевірите відновлення? (до 2 балів вручну)</label><textarea id="reflection" maxlength="1000" placeholder="Назвіть порядок безпечних дій і значення порівняння хешів."></textarea>
+<div class="panel"><h2>5. Поясніть рішення</h2><label class="field" for="why">Чому ці дані та місця резервування є пріоритетними? (до 2 балів: обґрунтування вибору файлів — 1; незалежність копій і правило 3–2–1 — 1)</label><textarea id="why" maxlength="1000" placeholder="Обґрунтуйте вибір файлів, незалежність копій та правило 3–2–1."></textarea><label class="field" for="reflection">Як діятимете після інциденту та як перевірите відновлення? (до 2 балів: порядок дій — 1; значення порівняння SHA-256 — 1)</label><textarea id="reflection" maxlength="1000" placeholder="Назвіть порядок безпечних дій і значення порівняння хешів."></textarea>
 <div class="actions"><button id="grade" class="secondary">Попередньо перевірити 8 критеріїв</button><button id="finish">Завершити роботу</button></div><p id="finishmsg" role="status"></p><div id="grades"></div></div>
 <div class="panel" id="output" hidden><h2>6. Збережіть результат</h2><p id="finalScore" class="score"></p><p>Звіт містить лише навчальні дані, ваші рішення, оцінку та пояснення. Завантажте HTML-звіт і, якщо вимагається, прикріпіть до завдання в Google Classroom.</p><div class="actions"><button id="download">Завантажити HTML-звіт</button><button id="sendJournal" disabled>Передати результат у журнал</button></div><p id="sendStatus" role="status" class="small"></p></div>
 <div class="panel"><h2>Журнал виконаних дій</h2><ol id="events"></ol></div></div></main><footer>Навчальний симулятор. Жодних реальних файлів або акаунтів не змінює.</footer>
@@ -209,8 +217,8 @@ function finish(){
  let g=grade(), b=s.before, notes=$("why").value.trim()+"\n\n"+$("reflection").value.trim();
  let selectedNames=b.selected.map(id=>s.files.find(x=>x.id===id).name).join(", ");
  s.result={variant:String(s.n+1)+" · "+s.v[0],score:g.sum,max:8,answers:[["Пріоритетні файли",selectedNames],["Зовнішній USB, актуальна копія",b.external?"Так":"Ні"],["Хмарна незалежна копія",b.cloud?"Так":"Ні"],["USB від’єднано",b.isolated?"Так":"Ні"],["Доступ до хмари",b.permission==="restricted"?"Лише відповідальний + MFA":b.permission==="public"?"Публічне редагування":b.permission==="everyone"?"Усі працівники, редагування":"Не встановлено"],["Інцидент",incidents[s.v[5]]],["Джерело відновлення",s.restoredSource==="old"?"Хмарний архів v1":names[s.restoredSource]+" v2"],["Хеші",Object.values(s.verified).filter(x=>x.same).length+"/3"],...g.a.map((x,i)=>[critNames[i],x?"1":"0"])],notes};
- s.done=true;for(let x of document.querySelectorAll("#work input,#work select,#work textarea,#work button"))x.disabled=true;$("output").hidden=false;$("download").disabled=TeacherPracticalBridge.embedded;$("sendJournal").disabled=!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy);if(TeacherPracticalBridge.embedded)$("sendJournal").textContent="Надіслати роботу";
- status("finishmsg","Роботу завершено. Рішення зафіксовано.");$("finalScore").textContent=g.sum+" / 8 автоматично + до 4 балів за пояснення";$("sendStatus").textContent=TeacherPracticalBridge.embedded?"Після підтвердження збереження в журналі стане доступним HTML-звіт.":$("sendJournal").disabled?"Передавання в журнал доступне, якщо тренажер відкрито з платформи викладача. HTML-звіт доступний.":"Кнопка передає навчальний результат у вікно журналу; підтвердження оцінки здійснює викладач.";
+ s.done=true;for(let x of document.querySelectorAll("#work input,#work select,#work textarea,#work button"))x.disabled=true;$("output").hidden=false;$("download").disabled=false;$("sendJournal").disabled=!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy);if(TeacherPracticalBridge.embedded)$("sendJournal").textContent="Надіслати роботу";
+ status("finishmsg","Роботу завершено. Рішення зафіксовано.");$("finalScore").textContent=g.sum+" / 8 автоматично + до 4 балів за пояснення";$("sendStatus").textContent=TeacherPracticalBridge.embedded?"HTML-звіт доступний уже зараз. До підтвердження журналу він матиме відповідну позначку; за потреби повторіть надсилання.":$("sendJournal").disabled?"Передавання в журнал доступне, якщо тренажер відкрито з платформи викладача. HTML-звіт доступний.":"Кнопка передає навчальний результат у вікно журналу; підтвердження оцінки здійснює викладач.";
  event("Роботу завершено, автоматично "+g.sum+" / 8.");
 }
 const escapeHtml=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -222,5 +230,5 @@ function report(){
 }
 function download(){if(!s.result)return;let blob=new Blob([TeacherPracticalBridge.decorate(report())],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Урок_12_Звіт_варіант_"+(s.n+1)+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 $("begin").onclick=begin;$("backup").onclick=backup;$("isolate").onclick=isolate;$("incident").onclick=simulate;$("restore").onclick=restore;$("verify").onclick=verify;$("grade").onclick=grade;$("finish").onclick=finish;$("download").onclick=download;
-$("sendJournal").onclick=async()=>{if(!s.result||$("sendJournal").disabled||journalConfirmed)return;$("sendJournal").disabled=true;$("sendStatus").textContent="Зберігаю роботу в електронному журналі…";try{const ack=await TeacherPracticalBridge.submit(s.result);if(ack.confirmed){journalConfirmed=true;$("download").disabled=false;$("sendStatus").textContent="Роботу збережено в журналі. Тепер завантажте HTML-звіт і додайте його в Google Classroom."}else{$("sendStatus").textContent="Повідомлення передано у вікно журналу. Збереження не підтверджено цією сторінкою.";$("sendJournal").disabled=false}}catch(error){$("sendStatus").textContent=error?.message||"Збереження не підтверджено. Повторіть здачу.";$("sendJournal").disabled=false}};
+$("sendJournal").onclick=async()=>{if(!s.result||$("sendJournal").disabled||journalConfirmed)return;$("sendJournal").disabled=true;$("sendStatus").textContent="Зберігаю роботу в електронному журналі…";try{const ack=await TeacherPracticalBridge.submit(s.result);if(ack.confirmed){journalConfirmed=true;$("download").disabled=false;$("sendStatus").textContent="Роботу збережено в журналі. HTML-звіт доступний; додайте його до Classroom, якщо він потрібний за завданням."}else{$("sendStatus").textContent="Повідомлення передано у вікно журналу. Збереження не підтверджено цією сторінкою.";$("sendJournal").disabled=false}}catch(error){$("sendStatus").textContent=error?.message||"Збереження не підтверджено. Повторіть здачу.";$("sendJournal").disabled=false}};
 </script></body></html>
