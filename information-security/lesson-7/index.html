@@ -1,0 +1,135 @@
+<!doctype html><html lang="uk"><head><meta name="teacher-platform-embed" content="v2">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Урок 58 — права доступу</title><style>
+:root{--navy:#142b43;--teal:#087e83;--ink:#203b50;--line:#ccdbe0;--bg:#f2f6f7;--muted:#577183}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,sans-serif}header{background:var(--navy);color:white;padding:22px max(18px,calc((100vw - 1050px)/2));border-bottom:5px solid var(--teal)}header small{color:#bce7e5;letter-spacing:.06em}h1{font-size:clamp(22px,3vw,30px);margin:5px 0}h2{font-size:21px;margin:0 0 10px}h3{font-size:17px;margin:12px 0 6px}main{max-width:1080px;margin:auto;padding:18px 16px 44px}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}.start{max-width:650px;margin:20px auto}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row>*{min-width:0}.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.badge{display:inline-block;border-radius:20px;padding:3px 12px;color:#07585a;background:#e0eff0;font-size:14px;font-weight:bold}label{display:block;font-weight:700;margin:9px 0 4px}input,select,textarea,button{font:inherit}input,select,textarea{padding:11px;border:1px solid #8fb0bc;border-radius:7px;background:white;color:var(--ink);width:100%}textarea{resize:vertical;min-height:90px}button{background:var(--teal);color:white;border:1px solid var(--teal);border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}button.secondary{color:var(--navy);background:#fff;border-color:#9eb8c1}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #eeb945;outline-offset:2px}.small{font-size:14px;color:var(--muted)}.task{border-left:5px solid var(--teal)}.data{background:#eaf4f5;padding:14px;border-radius:8px;margin:12px 0}.entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,230px);align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0}.entry label{margin:0}.notice{background:#eaf4f5;border-radius:8px;padding:12px}.score{font-size:36px;font-weight:bold;color:var(--navy)}.check{border-left:4px solid #087e83;padding:7px 10px;background:#eff8f7;margin:7px 0}.warning{background:#fff5dc;border-left:4px solid #ba801d;padding:10px}.danger{color:#a72927}fieldset{border:0;margin:0;padding:0;min-width:0}footer{font-size:13px;color:var(--muted);margin-top:16px}[hidden]{display:none!important}@media(max-width:680px){.cols,.entry{grid-template-columns:1fr;gap:5px}.panel{padding:14px}.row button{flex:1;min-width:160px}header{padding:18px 16px}.entry{padding:11px 0}select,input,textarea{font-size:16px}}@media print{header,#start,#workForm,#result button,footer{display:none!important}.panel{border:none}}
+</style></head><body><header><small>ІНФОРМАТИКА / ІНФОРМАЦІЙНА БЕЗПЕКА</small><h1>Урок №58. Ідентифікація, автентифікація та права доступу</h1><div>Навчальний адміністратор журналу «Орієнтир»</div></header><main>
+<section class="panel start" id="start"><h2>Розпочати практичну роботу</h2><p>Вам буде випадково призначено 1 з 15 рівноцінних сценаріїв. Налаштуйте обліковий запис працівника вигаданого підприємства та перевірте його права.</p><form id="startForm"><label for="student">Прізвище та ім’я студента</label><input id="student" required maxlength="100" autocomplete="name" placeholder="Петренко Іван"><label for="group">Група</label><input id="group" required maxlength="30" placeholder="06"><p class="warning">Це навчальна модель, а не справжня система входу. Не вводьте власні паролі, коди підтвердження або інші секрети. Ідентифікатори та варіанти парольних фраз уже задані.</p><button type="submit">Отримати варіант</button></form></section>
+<div id="work" hidden><section class="panel task"><div class="row" style="justify-content:space-between"><h2 id="variantTitle"></h2><span id="studentInfo" class="badge"></span></div><div id="context" class="data"></div><p id="duties"></p><p class="small">Усі записи та працівники вигадані; налаштування не змінюють реальні облікові записи. Дійте за описом посадових обов’язків, а не за особистими уподобаннями.</p></section>
+<form id="workForm"><fieldset id="actions"><section class="panel task"><span class="badge">2 бали</span><h2>1. Налаштування входу</h2><p>Виберіть ідентифікатор саме цього працівника, найбезпечніший з наведених навчальних варіантів пароля та другий фактор, стійкий до фішингу й доступний за умовою.</p><div id="loginFields"></div><p class="small">Парольні приклади публічні й призначені тільки для порівняння; використовувати їх у реальних акаунтах не можна.</p></section>
+<section class="panel task"><span class="badge">2 бали</span><h2>2. Створення профілю</h2><p>Оберіть ім’я працівника з картки та роль, яка відповідає його обов’язкам. Це макет налаштування; реальне створення акаунта не здійснюється.</p><div class="cols" id="profileFields"></div></section>
+<section class="panel task"><span class="badge">2 бали</span><h2>3. Матриця доступу</h2><p>Для кожного права виберіть «Дозволити» або «Відмовити» відповідно до картки. Редагування означає зміну стану тільки своєї призначеної заявки; погодження — завершеної заявки. Перегляд — у межах службових обов’язків.</p><div id="rightsFields"></div></section>
+<section class="panel task"><span class="badge">2 бали</span><h2>4. Перевірка дозволів</h2><p>Визначте, чи має система дозволити кожний запит згідно з посадовими обов’язками (не просто повторюйте помилково виданий дозвіл). Усі записи належать до відповідної робочої ділянки.</p><div id="requestFields"></div></section>
+<section class="panel task"><span class="badge">До 4 балів вручну</span><h2>Контрольні питання та висновок</h2><label for="q1">1. Чим відрізняються ідентифікація й автентифікація? Наведіть приклад із вашого варіанта.</label><textarea id="q1" required maxlength="900"></textarea><label for="q2">2. Яке зайве право могло б нашкодити у вашому сценарії та чому?</label><textarea id="q2" required maxlength="900"></textarea><label for="notes">Висновок (2–3 речення)</label><p class="small">Який профіль ви створили, як захистили його вхід і чому обмежили права? Що перевірили на запитах?</p><textarea id="notes" required maxlength="1500"></textarea><p id="error" role="alert" class="danger"></p><button type="submit">Завершити та перевірити роботу</button></section></fieldset></form>
+<section class="panel" id="result" hidden><h2>Результат автоматичної перевірки</h2><div id="score" class="score"></div><p>До 4 балів додає викладач за контрольні питання і висновок. Остаточне оцінювання — до 12 балів.</p><div id="checks"></div><div id="delivery" class="notice" role="status"></div><div class="row" style="margin-top:12px"><button id="send">Здати роботу</button><button id="download" class="secondary">Завантажити HTML-звіт</button></div><p id="nextStep">Після підтвердження збереження завантажте HTML-звіт і, якщо вимагається, прикріпіть до завдання в Google Classroom.</p></section></div><footer>Навчальний тренажер, який не перевіряє реальні паролі і не надає реальних прав. Теорія: NIST SP 800-63B-4; NIST RBAC та принцип мінімальних повноважень.</footer></main>
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+
+<script>
+'use strict';
+const PLATFORM='https://teacher-platform.a-raionesu.workers.dev';
+const ROLE={operator:{name:'Оператор',duties:'Приймає нові звернення та реєструє заявки. Може переглядати записи своєї ділянки, але не змінює стан призначеної заявки та не погоджує виконання.',rights:[true,true,false,false]},worker:{name:'Виконавець',duties:'Переглядає призначені йому заявки та змінює стан власної призначеної роботи. Не реєструє нові заявки і не погоджує їх завершення.',rights:[true,false,true,false]},manager:{name:'Керівник',duties:'Переглядає записи своєї ділянки та погоджує виконані заявки. Не реєструє нові заявки й не змінює стан роботи замість виконавця.',rights:[true,false,false,true]}};
+const rows=[
+['Автосервіс','Огляд гальмівної системи','Заміна щіток склоочисника','Олена Соколенко','operator'],
+['Автосервіс','Перевірка освітлення','Діагностика акумулятора','Ігор Береза','worker'],
+['Транспортна служба','Огляд транспортного засобу','Перевірка документації рейсу','Марина Романюк','manager'],
+['Поштова служба','Приймання відправлення','Уточнення статусу посилки','Тарас Левченко','operator'],
+['Поштова служба','Сортування відправлень','Передавання партії посилок','Ірина Мельник','worker'],
+['Поштова служба','Підготовка звіту про доставку','Перевірка повернення','Василь Дорош','manager'],
+['Облік','Реєстрація накладної','Уточнення реквізитів документа','Наталія Бойко','operator'],
+['Облік','Звіряння залишків','Підготовка відомості','Роман Кравець','worker'],
+['Облік','Перевірка акта звіряння','Погодження облікового звіту','Оксана Гончар','manager'],
+['Магазин','Заявка на поповнення товару','Звернення покупця','Дмитро Савчук','operator'],
+['Магазин','Перевірка маркування','Розміщення товару на полиці','Юлія Коваль','worker'],
+['Магазин','Перевірка результату інвентаризації','Підсумок оформлення замовлення','Андрій Шевчук','manager'],
+['Оформлення вітрин','Заявка на сезонне оформлення','Запит на заміну декору','Катерина Лісова','operator'],
+['Обслуговування будівель','Перевірка освітлення коридору','Відновлення дверної ручки','Микола Ткач','worker'],
+['Оформлення приміщень','Монтаж інформаційного стенда','Підготовка демонстраційної зони','Людмила Яремчук','manager']];
+const variants=rows.map((v,i)=>({id:i+1,area:v[0],a:v[1],b:v[2],person:v[3],role:v[4],account:'ori-'+String(201+i)}));
+const RIGHTS=['Переглядати записи','Створювати нові заявки','Змінювати стан своєї призначеної заявки','Погоджувати завершені заявки'];
+const questions=['Чим відрізняються ідентифікація й автентифікація? Наведіть приклад із вашого варіанта.','Яке зайве право могло б нашкодити у вашому сценарії та чому?'];
+const $=id=>document.getElementById(id);let v, resultData, student,group, checks, ready=false;const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n};function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(TeacherPracticalBridge.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function field(parent,id,label,options,random=true,entry=false){const d=el('div');if(entry)d.className='entry';const l=el('label',label);l.htmlFor=id;const s=el('select');s.id=id;s.required=true;const blank=el('option','Оберіть відповідь');blank.value='';blank.disabled=true;blank.selected=true;s.append(blank);for(const [val,txt] of random?shuffle(options):options){const o=el('option',txt);o.value=val;s.append(o)}d.append(l,s);parent.append(d)}
+const yesNo=[['yes','Дозволити'],['no','Відмовити']];const requests=v=>[`Відкрити запис «${v.a}» у межах службових обов’язків.`,`Зареєструвати нову заявку «${v.b}».`,`Змінити стан призначеної цьому працівникові заявки «${v.a}» на «Виконано».`,`Погодити завершену заявку «${v.b}».`];
+function build(){const role=ROLE[v.role];$('variantTitle').textContent=`Варіант №${v.id} · ${v.area}`;$('studentInfo').textContent=student+' · група '+group;$('context').textContent=`Картка працівника: ${v.person}. Службовий ідентифікатор: ${v.account}. Доступні: навчальний апаратний ключ FIDO2 та застосунок одноразових кодів. Політика підприємства вимагає стійкого до фішингу другого фактора.`;$('duties').textContent='Посадові обов’язки: '+role.duties;
+ field($('loginFields'),'account','Службовий ідентифікатор',[[v.account,v.account],['other','ori-'+(501+v.id)],['shared','orientyr-all (спільний)']]);
+ field($('loginFields'),'password','Найбезпечніший парольний варіант',[['long','«ліхтар-вітер-кавун-хмара-берег» (створено для цього акаунта)' ],['weak','Orientyr123'],['reuse','Довгий пароль, який уже використовується в іншому сервісі']]);
+ field($('loginFields'),'factor','Другий фактор',[['fido','Зареєстрований апаратний ключ FIDO2'],['totp','Одноразовий код із застосунку'],['pin','Ще один пароль або PIN, відомий користувачеві']]);
+ field($('profileFields'),'person','ПІБ працівника',[[v.person,v.person],['other',variants[(v.id+3)%15].person],['shared','Спільний профіль відділу']]);field($('profileFields'),'role','Роль',Object.entries(ROLE).map(([k,r])=>[k,r.name]));
+ RIGHTS.forEach((r,i)=>field($('rightsFields'),'right'+i,r,yesNo,false,true));shuffle(requests(v).map((r,i)=>[i,r])).forEach(([i,r])=>field($('requestFields'),'request'+i,r,yesNo,false,true));}
+$('startForm').addEventListener('submit',e=>{e.preventDefault();student=$('student').value.trim();group=$('group').value.trim();if(!student||!group){alert('Введіть прізвище та ім’я, а також групу.');return}v=variants[Math.floor(TeacherPracticalBridge.random()*variants.length)];build();$('start').hidden=true;$('work').hidden=false;$('variantTitle').scrollIntoView({behavior:'smooth'});});
+function scoreWork(){const expected=ROLE[v.role].rights;const good=(id,b)=>$(id).value===b;const r=expected.map((b,i)=>good('right'+i,b?'yes':'no'));const t=expected.map((b,i)=>good('request'+i,b?'yes':'no'));const scores=[Number(good('account',v.account))+Number(good('password','long')&&good('factor','fido')),Number(good('person',v.person))+Number(good('role',v.role)),Math.floor(r.filter(Boolean).length/2),Math.floor(t.filter(Boolean).length/2)];return {scores,r,t,score:scores.reduce((a,b)=>a+b,0)}}
+const selected=id=>$(id).selectedOptions[0].textContent;
+function buildResult(){const x=scoreWork();const ans=[['Сценарій',`${v.area}; ${v.person}; ${ROLE[v.role].duties}`],['Завдання 1: ідентифікатор',selected('account')],['Завдання 1: парольний варіант',selected('password')],['Завдання 1: другий фактор',selected('factor')],['Завдання 2: ім’я профілю',selected('person')],['Завдання 2: роль',selected('role')]];RIGHTS.forEach((r,i)=>ans.push(['Завдання 3: '+r,selected('right'+i)]));requests(v).forEach((t,i)=>ans.push(['Завдання 4: '+t,selected('request'+i)]));requests(v).forEach((t,i)=>ans.push(['Перевірка налаштованої матриці: '+t,'За вашою матрицею: '+selected('right'+i)+'; рішення студента: '+selected('request'+i)+'; за правилами: '+(ROLE[v.role].rights[i]?'Дозволити':'Відмовити')]));checks=x.scores.map((s,i)=>`Завдання ${i+1}: ${s} / 2`);checks[2]+=` (правильні рішення: ${x.r.filter(Boolean).length} з 4)`;checks[3]+=` (правильні рішення: ${x.t.filter(Boolean).length} з 4)`;checks.forEach(t=>ans.push(['Автоперевірка',t]));questions.forEach((q,i)=>ans.push([q,$('q'+(i+1)).value.trim()]));return {variant:String(v.id)+' · '+v.area,score:x.score,max:8,answers:ans,notes:$('notes').value.trim()}}
+$('workForm').addEventListener('submit',e=>{e.preventDefault();if(ready)return;if(!['q1','q2','notes'].every(id=>$(id).value.trim().length)){ $('error').textContent='Заповніть обидві відповіді та висновок змістовним текстом.';return}resultData=buildResult();ready=true;$('actions').disabled=true;$('score').textContent=resultData.score+' / 8 балів';checks.forEach(t=>{const d=el('div',t);d.className='check';$('checks').append(d)});const testTitle=el('h3','Моделювання перевірки прав');$('checks').append(testTitle);requests(v).forEach((t,i)=>{const n=el('div',t+' За вашою матрицею: '+selected('right'+i)+'. Ваше рішення: '+selected('request'+i)+'. За правилами: '+(ROLE[v.role].rights[i]?'Дозволити':'Відмовити')+'.');n.className='check';$('checks').append(n)});$('result').hidden=false;const integrated=TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy;$('send').disabled=!integrated;$('download').disabled=false;$('nextStep').textContent=TeacherPracticalBridge.embedded?'Після підтвердження збереження завантажте HTML-звіт і, якщо вимагається, прикріпіть до завдання в Google Classroom.':'Прикріпіть завантажений HTML-звіт до завдання в Google Classroom.';$('delivery').textContent=TeacherPracticalBridge.embedded?'Натисніть «Здати роботу». Звіт відкриється після підтвердження журналом.':TeacherPracticalBridge.legacy?'Натисніть «Здати роботу». Після передавання перевірте збереження на платформі.':'Тренажер відкрито напряму. Можна зберегти звіт; для передачі в журнал відкрийте призначене посилання з Google Classroom.';$('result').scrollIntoView({behavior:'smooth'});});
+let deliveryPending=false,deliveryConfirmed=false;
+$('send').addEventListener('click',async()=>{if(!ready||deliveryPending||deliveryConfirmed)return;deliveryPending=true;$('send').disabled=true;if(TeacherPracticalBridge.embedded)$('download').disabled=true;$('delivery').textContent='Зберігаємо роботу в журналі…';try{const result=await TeacherPracticalBridge.submit(resultData);if(result.confirmed){deliveryConfirmed=true;$('delivery').textContent='Здано. Результат збережено в журналі. Завантажте HTML-звіт і прикріпіть його в Google Classroom.';$('download').disabled=false;}else{$('delivery').textContent='Повідомлення надіслано до платформи. Перевірте, чи результат збережено.';}}catch(error){$('delivery').textContent=error.message||'Передавання не вдалося. Повторіть здачу.';}finally{deliveryPending=false;$('send').disabled=deliveryConfirmed||!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy);}});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('download').addEventListener('click',()=>{if(!ready)return;const a=resultData.answers.map(([q,a])=>`<tr><th scope="row">${esc(q)}</th><td>${esc(a)}</td></tr>`).join('');const html=`<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт — урок 58</title><style>body{max-width:900px;margin:24px auto;padding:14px;font:16px/1.5 Arial,sans-serif;color:#203b50}h1,h2{color:#142b43}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere}th,td{border:1px solid #ccdbe0;padding:9px;text-align:left;vertical-align:top;white-space:pre-wrap}th{background:#e0eff0;width:44%}p{white-space:pre-wrap}</style><h1>Практична робота «Ідентифікація, автентифікація та розмежування доступу»</h1><p>Студент: ${esc(student)}<br>Група: ${esc(group)}<br>Варіант: ${esc(resultData.variant)}<br>Автоматична частина: ${resultData.score} / 8; до 4 балів вручну.</p><h2>Завдання та відповіді</h2><table>${a}</table><h2>Висновок</h2><p>${esc(resultData.notes)}</p><p>Навчальні дані. Справжні паролі та коди не використовувалися.</p></html>`;const url=URL.createObjectURL(new Blob([TeacherPracticalBridge.decorate(html)],{type:'text/html;charset=utf-8'}));const link=el('a');link.href=url;link.download=`lesson58_variant${v.id}_report.html`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)});
+</script></body></html>

@@ -1,0 +1,166 @@
+<!doctype html><html lang="uk"><head><meta name="teacher-platform-embed" content="v2">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Урок 64 — поштовий і вебфільтр</title><style>
+:root{--navy:#142b43;--teal:#087e83;--ink:#203b50;--line:#ccdbe0;--bg:#f2f6f7;--muted:#577183}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,sans-serif}header{background:var(--navy);color:white;padding:22px max(18px,calc((100vw - 1050px)/2));border-bottom:5px solid var(--teal)}header small{color:#bce7e5;letter-spacing:.06em}h1{font-size:clamp(22px,3vw,30px);margin:5px 0}h2{font-size:21px;margin:0 0 10px}h3{font-size:17px;margin:12px 0 6px}main{max-width:1080px;margin:auto;padding:18px 16px 44px}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}.start{max-width:650px;margin:20px auto}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row>*{min-width:0}.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.badge{display:inline-block;border-radius:20px;padding:3px 12px;color:#07585a;background:#e0eff0;font-size:14px;font-weight:bold}label{display:block;font-weight:700;margin:9px 0 4px}input,select,textarea,button{font:inherit}input,select,textarea{padding:11px;border:1px solid #8fb0bc;border-radius:7px;background:white;color:var(--ink);width:100%}textarea{resize:vertical;min-height:90px}button{background:var(--teal);color:white;border:1px solid var(--teal);border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}button.secondary{color:var(--navy);background:#fff;border-color:#9eb8c1}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #eeb945;outline-offset:2px}.small{font-size:14px;color:var(--muted)}.task{border-left:5px solid var(--teal)}.data{background:#eaf4f5;padding:14px;border-radius:8px;margin:12px 0}.entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,230px);align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0}.entry label{margin:0}.notice{background:#eaf4f5;border-radius:8px;padding:12px}.score{font-size:36px;font-weight:bold;color:var(--navy)}.check{border-left:4px solid #087e83;padding:7px 10px;background:#eff8f7;margin:7px 0}.warning{background:#fff5dc;border-left:4px solid #ba801d;padding:10px}.danger{color:#a72927}fieldset{border:0;margin:0;padding:0;min-width:0}footer{font-size:13px;color:var(--muted);margin-top:16px}[hidden]{display:none!important}@media(max-width:680px){.cols,.entry{grid-template-columns:1fr;gap:5px}.panel{padding:14px}.row button{flex:1;min-width:160px}header{padding:18px 16px}.entry{padding:11px 0}select,input,textarea{font-size:16px}}@media print{header,#start,#workForm,#result button,footer{display:none!important}.panel{border:none}}
+
+.rule{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.rulehead{font-weight:bold;color:var(--navy)}.card{padding:13px;border:1px solid var(--line);border-radius:9px;margin:12px 0;background:#f9fbfc}.card h3{margin-top:0}.logline{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 monospace;padding:9px;background:#eef4f5;border:1px solid var(--line);border-radius:8px}.label-hide{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}.good{background:#e6f6ed;border-left:4px solid #17834b;padding:10px}.bad{background:#fff3e7;border-left:4px solid #b15e20;padding:10px}.testrow{border-top:1px solid var(--line);padding:9px 0}.topology{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}.zone{background:#e0eff0;border:1px solid #a9c7cc;padding:10px;border-radius:8px;overflow-wrap:anywhere}.zone b{display:block}.firewall{background:#142b43;color:white;text-align:center;border-radius:8px;padding:10px;margin:8px 0}.logtable{display:grid;gap:8px;margin:8px 0}.logcell{border:1px solid var(--line);padding:10px;border-radius:6px;overflow-wrap:anywhere}.logcell strong{color:var(--teal);display:block}@media(max-width:680px){.rule{grid-template-columns:1fr 1fr;gap:6px}.topology{grid-template-columns:1fr 1fr}.rulehead{display:none}.label-hide{position:static;clip:auto;width:auto;height:auto;overflow:visible;font-size:13px;display:block}select{padding:9px 5px}.card{padding:10px}}
+</style></head><body><header><small>ІНФОРМАТИКА / ІНФОРМАЦІЙНА БЕЗПЕКА / УРОК 64</small><h1>Налаштування поштового та вебфільтра</h1><div>Практична робота · підприємство «Орієнтир»</div></header>
+<main><section id="start" class="panel start"><h2>Отримайте свій варіант</h2><p>Усі повідомлення, ресурси та записи у тренажері вигадані. Реальних посилань, файлів, запитів до сайтів та змін налаштувань немає.</p>
+<form id="startForm"><label for="student">Прізвище та ім’я</label><input id="student" required maxlength="100" autocomplete="name"><label for="group">Група</label><input id="group" required maxlength="50"><p><button type="submit">Отримати варіант</button></p></form></section>
+<div id="work" hidden><section class="panel"><h2 id="variantTitle"></h2><p id="studentInfo" class="small"></p><p id="context"></p><div class="data"><b>Політика підприємства</b><p>Безпечні підтверджені робочі повідомлення пропускаються. Небажана реклама без ознак небезпеки потрапляє до спаму. Якщо є ознака фішингу або небезпечного вкладення, лист необхідно ізолювати в карантині.</p><p>Робочі та навчальні вебресурси дозволено. Вебресурси, позначені як шкідливі або фішингові, потрібно блокувати.</p><p class="small">Умовна модель: якщо додаткове правило пошти не спрацювало, звичайна реклама автоматично потрапляє до спаму, решта листів пропускається. Якщо вебправило не спрацювало, доступ дозволено.</p></div></section>
+<form id="workForm"><fieldset id="actions" style="border:0;padding:0;margin:0;min-width:0">
+<section class="panel task"><span class="badge">2 бали</span><h2>1. Аналіз поштових повідомлень</h2><p>Для кожної умовної картки визначте дію за політикою підприємства.</p><div id="mailCards"></div><p class="small">0–1 правильне рішення — 0 балів; 2–3 — 1 бал; 4 — 2 бали.</p></section>
+<section class="panel task"><span class="badge">2 бали</span><h2>2. Налаштування правил контентної фільтрації</h2><p>Задайте умову і дію кожного правила. Врахуйте всі небезпечні категорії, передбачені політикою, та не обмежуйте безпечні ресурси зайвими правилами.</p><div id="ruleFields"></div><p class="small">1 бал за кожне точне правило.</p></section>
+<section class="panel task"><span class="badge">2 бали</span><h2>3. Перевірка поштового та вебфільтра</h2><p>Для чотирьох вебзапитів визначте прогноз дії за політикою підприємства. Потім запустіть перевірку: тренажер застосує ваші правила до чотирьох листів і чотирьох вебзапитів та пояснить рішення.</p><div id="webCards"></div><button type="button" id="runTests">Запустити перевірку</button><p class="small" id="runStatus" role="status">Перевірку ще не проведено.</p><div id="testLogs" class="logtable" aria-live="polite"></div><p class="small">Бали нараховуються за прогнози вебзапитів: 0–1 правильний — 0 балів; 2–3 — 1 бал; 4 — 2 бали. Якщо рішення фільтра не відповідає політиці, перевірте налаштування й повторіть перевірку.</p></section>
+<section class="panel task"><span class="badge">2 бали</span><h2>4. Аналіз помилок фільтра</h2><p>Розгляньте дві ситуації іншої конфігурації. Виберіть безпечну дію, яка допоможе розв’язати конкретну проблему.</p><div id="diagnose"></div></section>
+<section class="panel task"><span class="badge">До 4 балів вручну</span><h2>Контрольні питання та висновок</h2><label for="q1">1. Чому не слід без перевірки випускати з карантину навіть очікуваний робочий лист?</label><textarea id="q1" required maxlength="900"></textarea><label for="q2">2. Чому рішення «Дозволити» не є гарантією безпечності повідомлення або вебресурсу?</label><textarea id="q2" required maxlength="900"></textarea><label for="notes">Висновок (2–3 речення)</label><p class="small">Які правила ви налаштували, що показала перевірка і як потрібно реагувати на помилки фільтра?</p><textarea id="notes" required maxlength="1400"></textarea><p id="error" role="alert" class="danger"></p><button type="submit">Завершити та перевірити роботу</button></section>
+</fieldset></form>
+<section class="panel" id="result" hidden><h2>Результат автоматичної перевірки</h2><div id="score" class="score"></div><p>До 4 балів додає викладач за контрольні питання та висновок. Максимум — 12 балів.</p><div id="checks"></div><div id="delivery" class="notice" role="status"></div><div class="row" style="margin-top:12px"><button id="send">Здати роботу</button><button id="download" class="secondary">Завантажити HTML-звіт</button></div><p id="nextStep">Після підтвердження збереження завантажте HTML-звіт і, якщо вимагається, прикріпіть до завдання в Google Classroom.</p></section></div><footer>Навчальна модель контентної фільтрації. Джерела теорії — Google Gmail Help, Google Chrome Help, Microsoft Learn.</footer></main>
+<meta name="teacher-platform-embed" content="v2">
+<script>
+(()=>{
+  'use strict';
+  const platform='https://teacher-platform.a-raionesu.workers.dev';
+  const mode=new URLSearchParams(location.search).get('teacherPlatform');
+  const embedded=window.parent!==window&&mode==='db21-v1';
+  const legacy=mode==='1'&&Boolean(window.opener&&!window.opener.closed);
+  let pending=null, identity=null, frozen=null, confirmed=false;
+  const seed=new URLSearchParams(location.search).get('variantSeed');
+  let n=seed&&/^[0-9a-f]{8}$/.test(seed)?parseInt(seed,16):null;
+  function random(){if(n===null||!embedded)return Math.random();n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+  function random32(a){if(n===null||!embedded)return crypto.getRandomValues(a);for(let i=0;i<a.length;i++)a[i]=Math.floor(random()*4294967296);return a}
+  function fillIdentity(){
+    if(!identity)return;
+    const name=document.querySelector('input#student,input#reportName,input#name,input#who');
+    const group=document.querySelector('input#group,input#reportGroup');
+    for(const [el,value] of [[name,identity.name],[group,identity.group]])if(el&&value){
+      el.value=value;el.readOnly=true;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    if(name&&!group&&identity.group){name.value=identity.name+' · '+identity.group;}
+    if(identity.reportRequired===false){const el=document.getElementById('tpReportHint');if(el)el.textContent='Звіт у Classroom не обов’язковий.';}
+  }
+  function decorate(html){
+    if(!embedded)return html;
+    const mark='<p style="padding:12px;border:2px solid #555"><strong>Статус журналу: '+(confirmed?'Результат збережено в журналі.':'Збереження в журналі не підтверджено. За потреби повторіть здачу або прикріпіть цей звіт у Classroom.')+'</strong></p>';
+    return html.includes('</body>')?html.replace('</body>',mark+'</body>'):html.includes('</html>')?html.replace('</html>',mark+'</html>'):html+mark;
+  }
+  function fallback(){
+    if(!frozen)return;
+    let panel=document.getElementById('tpRecovery');
+    if(!panel){
+      panel=document.createElement('aside');panel.id='tpRecovery';panel.style.cssText='margin:12px auto;padding:14px;background:#fff3cd;color:#342700;border:1px solid #c5a562;border-radius:8px;max-width:960px';
+      panel.innerHTML='<p id="tpRecoveryMsg"></p><p id="tpReportHint">Звіт можна прикріпити у Classroom.</p><button type="button" id="tpRetry">Повторити здачу</button> <button type="button" id="tpEvidence">Зберегти резервний HTML-звіт</button>';
+      document.body.append(panel);
+      panel.querySelector('#tpRetry').onclick=()=>submit(frozen).then(()=>fallback()).catch(()=>fallback());
+      panel.querySelector('#tpEvidence').onclick=()=>{
+        const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const report='<!doctype html><meta charset="utf-8"><title>Резервний звіт</title><h1>'+esc(document.title)+'</h1><p>'+esc(identity?.name)+' · '+esc(identity?.group)+' · Варіант '+esc(frozen.variant)+'</p><p>Автоматичні бали: '+frozen.score+' / '+frozen.max+'</p><ol>'+frozen.answers.map(([q,a])=>'<li>'+esc(q)+'<br>'+esc(a)+'</li>').join('')+'</ol><p>'+esc(frozen.notes)+'</p>';
+        const a=document.createElement('a'),url=URL.createObjectURL(new Blob([decorate(report)],{type:'text/html;charset=utf-8'}));a.href=url;a.download='резервний-звіт.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+    }
+    panel.hidden=false;
+    for(const el of document.querySelectorAll('#report,#download'))if(!el.closest('[hidden]'))el.disabled=false;
+    panel.querySelector('#tpRecoveryMsg').textContent=confirmed?'Здано. Результат збережено в журналі.':'Збереження в журналі не підтверджено. Звіт доступний; повторіть здачу за потреби.';
+    panel.querySelector('#tpRetry').disabled=confirmed||Boolean(pending);
+    fillIdentity();
+  }
+  function finish(error,value){
+    const p=pending;if(!p)return;pending=null;clearTimeout(p.timer);
+    if(error){p.reject(error);setTimeout(fallback,0)}else{confirmed=true;p.resolve(value);if(document.getElementById('tpRecovery'))document.getElementById('tpRecovery').hidden=true}
+  }
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(embedded&&event.origin===platform&&event.source===window.parent&&m?.type==='db21:identity:v2'&&m.identity){identity=m.identity;fillIdentity();return}
+    if(!embedded||!pending||event.origin!==platform||event.source!==window.parent||m?.type!=='db21:ack:v1'||m.id!==pending.id)return;
+    if(m.ok===true)finish(null,{confirmed:true});else finish(new Error(typeof m.message==='string'&&m.message?m.message:'Збереження не підтверджено. Повторіть здачу.'));
+  });
+  async function submit(result){
+    if(pending)throw new Error('Дочекайтеся підтвердження збереження.');
+    const data={variant:String(result.variant),score:result.score,max:result.max,answers:result.answers,notes:result.notes??''};
+    if(!embedded){
+      if(!legacy)throw new Error('Відкрийте практичну за призначеним посиланням з Google Classroom.');
+      window.opener.postMessage({type:'teacher-platform:practical:v1',result:data},platform);
+      return {confirmed:false};
+    }
+    if(frozen&&JSON.stringify(frozen)!==JSON.stringify(data))throw new Error('Роботу вже зафіксовано. Повторіть здачу того самого результату.');
+    frozen=frozen||JSON.parse(JSON.stringify(data));
+    return new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      pending={id,resolve,reject,timer:setTimeout(()=>finish(new Error('Збереження не підтверджено. Повторіть здачу.')),25000)};
+      fallback();
+      try{window.parent.postMessage({type:'db21:submit:v1',id,result:data},platform)}catch(error){finish(error)}
+    });
+  }
+  window.TeacherPracticalBridge=Object.freeze({embedded,legacy,submit,random,random32,decorate});
+  if(embedded){window.parent.postMessage({type:'db21:ready:v2'},platform);document.addEventListener('DOMContentLoaded',fillIdentity);}
+})();
+</script>
+
+
+<script>
+'use strict';
+const PLATFORM='https://teacher-platform.a-raionesu.workers.dev';
+const rows=[
+['Автосервіс','заявка на огляд автомобіля','довідник технічного обслуговування','план ремонтів','реклама автоаксесуарів','підміна працівника сервісу','архів із невідомим походженням'],
+['Транспортна служба','графік рейсів','навчальна база правил перевезення','маршрутний лист','реклама перевезень','підміна диспетчера','прикріплений сторонній файл'],
+['Автосервіс','відомість виконаних робіт','навчальні матеріали з діагностики','заявка на ремонт','реклама шин','підміна майстра','файл нібито з технічними даними'],
+['Поштова служба','реєстр відправлень','довідник поштових послуг','службовий реєстр','реклама пакування','підміна оператора','невідоме вкладення до реєстру'],
+['Поштова служба','план сортування посилок','навчальна база сортування','зведення посилок','реклама доставки','підміна керівника зміни','сторонній архів'],
+['Поштова служба','реєстр доставки','довідник роботи з клієнтами','службова заявка','реклама кур’єрських послуг','підміна кур’єра','файл нібито з маршрутами'],
+['Облік','звіт про накладні','навчальна база бухгалтерського обліку','відомість накладних','реклама канцелярії','підміна обліковця','неочікувана вкладена відомість'],
+['Облік','звіряння залишків','довідник обліку товарів','таблиця залишків','реклама облікових послуг','підміна бухгалтера','невідомий файл з таблицею'],
+['Облік','реєстр рахунків','навчальний курс фінансової грамотності','план платежів','реклама кредитних послуг','підміна постачальника','позначений як небезпечний рахунок'],
+['Торгівля','поповнення запасів','навчальна база товарознавства','замовлення складу','реклама гуртової торгівлі','підміна комірника','невідомий архів із переліком'],
+['Торгівля','реєстр замовлень','навчальні матеріали з продажу','зведення замовлень','реклама маркетингу','підміна продавця','сторонній файл замовлення'],
+['Магазин','план інвентаризації','довідник інвентаризації','інвентаризаційна таблиця','реклама торгового обладнання','підміна адміністратора магазину','неочікуваний файл інвентаризації'],
+['Оформлення вітрин','заявка на оформлення','навчальний каталог композицій','план оформлення','реклама декору','підміна замовника','невідоме вкладення з ескізом'],
+['Обслуговування будівель','реєстр ремонтів','довідник безпечного обслуговування','заявка на обслуговування','реклама інструментів','підміна працівника відділу','файл нібито з планом ремонту'],
+['Оформлення приміщень','заявка на монтаж','навчальний довідник матеріалів','план монтажу','реклама освітлення','підміна координатора','сторонній файл нібито з кресленням']
+];
+const variants=rows.map((r,i)=>({id:i+1,area:r[0],topic:r[1],learn:r[2],work:r[3],spam:r[4],phish:r[5],file:r[6]}));
+const MAIL={pass:'Пропустити',spam:'До спаму',quarantine:'До карантину'}, WEB={allow:'Дозволити',block:'Заблокувати'};
+const MC={risk:'Ознака фішингу АБО небезпечного вкладення',phishing:'Тільки ознака фішингу',attachment:'Тільки небезпечне вкладення',any:'Будь-яке повідомлення',advert:'Тільки небажана реклама'};
+const WC={risk:'Шкідливий АБО фішинговий ресурс',malware:'Тільки шкідливий ресурс',phishing:'Тільки фішинговий ресурс',any:'Будь-який ресурс',learning:'Тільки навчальний ресурс'};
+const CONTROL=['Чому не слід без перевірки випускати з карантину навіть очікуваний робочий лист?','Чому рішення «Дозволити» не є гарантією безпечності повідомлення або вебресурсу?'];
+const $=id=>document.getElementById(id),el=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(TeacherPracticalBridge.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let v,student,group,mails=[],webs=[],simLogs=[],simSignature='',resultData,checks=[],ready=false;
+function field(parent,id,label,options,random=true){const d=el('div'),l=el('label',label);l.htmlFor=id;const s=el('select');s.id=id;s.required=true;const blank=el('option','Оберіть');blank.value='';blank.disabled=true;blank.selected=true;s.append(blank);for(const [k,t] of random?shuffle(options):options){const o=el('option',t);o.value=k;s.append(o)}d.append(l,s);parent.append(d);return s}
+const selected=id=>$(id).selectedOptions[0]?.textContent||'Без відповіді';
+const makeMails=v=>[
+{kind:'work',title:v.work,desc:'Очікуваний робочий лист. Походження підтверджено через службовий канал; ознак фішингу чи небезпечного вкладення немає.'},
+{kind:'advert',title:v.spam,desc:'Небажана масова реклама. Немає запиту на секретні дані або позначки про небезпечне вкладення.'},
+{kind:'phishing',title:v.phish,desc:'Виявлено невідповідність справжньої адреси відправника та ознаки обману із запитом секретних даних. Посилання відсутнє.'},
+{kind:'attachment',title:v.file,desc:'Засіб перевірки позначив вкладення як небезпечне. Реального файла у тренажері немає.'}];
+const makeWebs=v=>[
+{kind:'work',title:'Робочий сервіс: '+v.topic,desc:'Підтверджений службовий вебресурс.'},
+{kind:'learning',title:v.learn,desc:'Підтверджений навчальний ресурс.'},
+{kind:'malware',title:'Невідомий ресурс із матеріалами: '+v.work,desc:'Система категоризації позначила ресурс як шкідливий.'},
+{kind:'phishing',title:'Непідтверджена сторінка, пов’язана з темою «'+v.topic+'»',desc:'Система категоризації позначила ресурс як фішинговий.'}];
+const mailPolicy=m=>m.kind==='advert'?'spam':['phishing','attachment'].includes(m.kind)?'quarantine':'pass';
+const webPolicy=w=>['malware','phishing'].includes(w.kind)?'block':'allow';
+const readRules=()=>({mail:{condition:$('mc').value,action:$('ma').value},web:{condition:$('wc').value,action:$('wa').value}});
+function simulateMail(m,r){const match=r.condition==='any'||(r.condition==='risk'&&['phishing','attachment'].includes(m.kind))||r.condition===m.kind;return {decision:match?r.action:m.kind==='advert'?'spam':'pass',reason:match?'Спрацювало правило: '+MC[r.condition]+' → '+MAIL[r.action]:m.kind==='advert'?'Базовий спам-фільтр':'Немає збігу: пропустити'};}
+function simulateWeb(w,r){const match=r.condition==='any'||(r.condition==='risk'&&['malware','phishing'].includes(w.kind))||r.condition===w.kind;return {decision:match?r.action:'allow',reason:match?'Спрацювало правило: '+WC[r.condition]+' → '+WEB[r.action]:'Немає збігу: дозволити'};}
+function build(){
+ $('variantTitle').textContent='Варіант №'+v.id+' · '+v.area;$('studentInfo').textContent=student+' · група '+group;$('context').textContent='Професійна ситуація: '+v.topic+'. Ви відповідаєте за умовні фільтри робочої пошти та вебдоступу.';
+ mails=shuffle(makeMails(v));webs=shuffle(makeWebs(v));
+ mails.forEach((m,i)=>{const d=el('div');d.className='card';d.append(el('h3','Лист '+(i+1)+': '+m.title),el('p',m.desc));field(d,'mail'+i,'Рішення за політикою:',Object.entries(MAIL));$('mailCards').append(d)});
+ const m=el('div');m.className='card';m.append(el('h3','Правило пошти'));field(m,'mc','Умова',Object.entries(MC));field(m,'ma','Дія',Object.entries(MAIL));$('ruleFields').append(m);
+ const w=el('div');w.className='card';w.append(el('h3','Правило вебдоступу'));field(w,'wc','Умова',Object.entries(WC));field(w,'wa','Дія',Object.entries(WEB));$('ruleFields').append(w);
+ webs.forEach((w,i)=>{const d=el('div');d.className='card';d.append(el('h3','Запит '+(i+1)+': '+w.title),el('p',w.desc));field(d,'web'+i,'Очікувана дія за політикою:',Object.entries(WEB));$('webCards').append(d)});
+ const a=el('div');a.className='card';a.append(el('h3','Запис А. Хибне спрацювання'),el('p','Карантин: '+v.work+'. Пізніша незалежна перевірка підтвердила, що очікуваний службовий лист безпечний.'));field(a,'fixA','Дія',[['review','Звернутися до уповноваженого адміністратора для перевірки й дозволеного випуску конкретного листа'],['release','Самостійно випустити усі листи з карантину'],['disable','Вимкнути поштовий фільтр для всіх']]);$('diagnose').append(a);
+ const b=el('div');b.className='card';b.append(el('h3','Запис Б. Пропущена загроза'),el('p','Доставлено: '+v.phish+'. Пізніше виявлено ознаки фішингу.'));field(b,'fixB','Дія',[['report','Не відкривати вміст; повідомити відповідального працівника для ізоляції та перевірки'],['open','Відкрити вкладення або перейти за посиланням для перевірки'],['ignore','Залишити без дій, бо фільтр дозволив лист']]);$('diagnose').append(b);
+}
+$('startForm').addEventListener('submit',e=>{e.preventDefault();student=$('student').value.trim();group=$('group').value.trim();if(!student||!group){alert('Введіть прізвище, ім’я та групу.');return}v=variants[Math.floor(TeacherPracticalBridge.random()*variants.length)];build();$('start').hidden=true;$('work').hidden=false;$('variantTitle').scrollIntoView({behavior:'smooth'})});
+$('ruleFields').addEventListener('change',()=>{if(ready)return;simLogs=[];simSignature='';$('testLogs').replaceChildren();$('runStatus').textContent='Правила змінено. Запустіть перевірку повторно.'});
+$('runTests').addEventListener('click',()=>{if(ready)return;const r=readRules();if(![r.mail.condition,r.mail.action,r.web.condition,r.web.action].every(Boolean)){ $('runStatus').textContent='Спочатку заповніть обидва правила.';return}if(!webs.every((_,i)=>$('web'+i).value)){ $('runStatus').textContent='Спочатку визначте очікувані дії для всіх вебзапитів.';return}simLogs=[...mails.map((m,i)=>({type:'Лист',index:i,item:m,...simulateMail(m,r.mail),policy:mailPolicy(m)})),...webs.map((w,i)=>({type:'Вебзапит',index:i,item:w,...simulateWeb(w,r.web),policy:webPolicy(w)}))];simSignature=JSON.stringify(r);$('testLogs').replaceChildren();for(const l of simLogs){const dict=l.type==='Лист'?MAIL:WEB,d=el('div');d.className=l.decision===l.policy?'good':'bad';d.append(el('b',l.type+' '+(l.index+1)+': '+dict[l.decision]),el('div',l.item.title),el('div',l.reason),el('div',l.decision===l.policy?'Відповідає політиці.':'НЕ відповідає політиці. Перевірте правила.'));$('testLogs').append(d)}$('runStatus').textContent='Оброблено 4 листи та 4 вебзапити. Перевірте рішення.'});
+function scoreWork(){const r=readRules(),mail=mails.map((m,i)=>$('mail'+i).value===mailPolicy(m)),web=webs.map((w,i)=>$('web'+i).value===webPolicy(w));const scores=[Math.floor(mail.filter(Boolean).length/2),Number(r.mail.condition==='risk'&&r.mail.action==='quarantine')+Number(r.web.condition==='risk'&&r.web.action==='block'),Math.floor(web.filter(Boolean).length/2),Number($('fixA').value==='review')+Number($('fixB').value==='report')];return {scores,mail,web,score:scores.reduce((a,b)=>a+b,0)}}
+function buildResult(){const x=scoreWork(),r=readRules();checks=x.scores.map((p,i)=>'Завдання '+(i+1)+': '+p+' / 2');checks[0]+=' ('+x.mail.filter(Boolean).length+' з 4)';checks[2]+=' ('+x.web.filter(Boolean).length+' з 4)';const answers=[['Сценарій',v.area+' · '+v.topic],['Політика','Пошта: робоча — пропустити, реклама без загроз — спам, фішинг/небезпечне вкладення — карантин. Веб: робочі й навчальні — дозволити, шкідливі й фішингові — блокувати.']];mails.forEach((m,i)=>answers.push(['Завдання 1: '+m.title+' — '+m.desc,selected('mail'+i)]));answers.push(['Завдання 2: поштове правило',MC[r.mail.condition]+' → '+MAIL[r.mail.action]],['Завдання 2: вебправило',WC[r.web.condition]+' → '+WEB[r.web.action]]);
+ for(const l of simLogs){const isMail=l.type==='Лист',dict=isMail?MAIL:WEB;answers.push(['Завдання 3: '+l.type+' '+(l.index+1)+' — '+l.item.title,(isMail?'':'Прогноз: '+selected('web'+l.index)+'; ')+'Фактичне рішення: '+dict[l.decision]+'; '+l.reason+'; відповідність політиці: '+(l.decision===l.policy?'так':'ні')])}
+ answers.push(['Завдання 4: хибне спрацювання',selected('fixA')],['Завдання 4: пропущена загроза',selected('fixB')]);checks.forEach(t=>answers.push(['Автоперевірка',t]));CONTROL.forEach((q,i)=>answers.push([q,$('q'+(i+1)).value.trim()]));return {variant:String(v.id)+' · '+v.area,score:x.score,max:8,answers,notes:$('notes').value.trim()}}
+$('workForm').addEventListener('submit',e=>{e.preventDefault();if(ready)return;if(!simLogs.length||simSignature!==JSON.stringify(readRules())){$('error').textContent='Запустіть перевірку після останньої зміни правил.';return}if(!['q1','q2','notes'].every(id=>$(id).value.trim())||!mails.every((_,i)=>$('mail'+i).value)||!webs.every((_,i)=>$('web'+i).value)||!$('fixA').value||!$('fixB').value){$('error').textContent='Заповніть усі завдання, контрольні питання і висновок.';return}resultData=buildResult();ready=true;$('actions').disabled=true;$('score').textContent=resultData.score+' / 8 балів';checks.forEach(t=>{const d=el('div',t);d.className='check';$('checks').append(d)});$('result').hidden=false;const integrated=TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy;$('send').disabled=!integrated;$('download').disabled=false;$('nextStep').textContent=TeacherPracticalBridge.embedded?'Після підтвердження збереження завантажте HTML-звіт і, якщо вимагається, прикріпіть до завдання в Google Classroom.':'Прикріпіть завантажений HTML-звіт до завдання в Google Classroom.';$('delivery').textContent=TeacherPracticalBridge.embedded?'Натисніть «Здати роботу». Звіт відкриється після підтвердження журналом.':TeacherPracticalBridge.legacy?'Натисніть «Здати роботу». Після передавання перевірте збереження на платформі.':'Тренажер відкрито напряму. Можна зберегти звіт; для передачі в журнал відкрийте призначене посилання з Google Classroom.';$('result').scrollIntoView({behavior:'smooth'})});
+let deliveryPending=false,deliveryConfirmed=false;
+$('send').addEventListener('click',async()=>{if(!ready||deliveryPending||deliveryConfirmed)return;deliveryPending=true;$('send').disabled=true;if(TeacherPracticalBridge.embedded)$('download').disabled=true;$('delivery').textContent='Зберігаємо роботу в журналі…';try{const result=await TeacherPracticalBridge.submit(resultData);if(result.confirmed){deliveryConfirmed=true;$('delivery').textContent='Здано. Результат збережено в журналі. Завантажте HTML-звіт і прикріпіть його в Google Classroom.';$('download').disabled=false;}else{$('delivery').textContent='Повідомлення надіслано до платформи. Перевірте, чи результат збережено.';}}catch(error){$('delivery').textContent=error.message||'Передавання не вдалося. Повторіть здачу.';}finally{deliveryPending=false;$('send').disabled=deliveryConfirmed||!(TeacherPracticalBridge.embedded||TeacherPracticalBridge.legacy);}});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('download').addEventListener('click',()=>{if(!ready)return;const a=resultData.answers.map(([q,ans])=>'<tr><th scope="row">'+esc(q)+'</th><td>'+esc(ans)+'</td></tr>').join('');const html='<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Звіт — урок 64</title><style>body{max-width:900px;margin:24px auto;padding:14px;font:16px/1.5 Arial,sans-serif;color:#203b50}h1,h2{color:#142b43}table{border-collapse:collapse;width:100%;overflow-wrap:anywhere}th,td{border:1px solid #ccdbe0;padding:9px;text-align:left;vertical-align:top;white-space:pre-wrap}th{background:#e0eff0;width:42%}p{white-space:pre-wrap}</style><h1>Практична робота «Налаштування поштового та вебфільтра»</h1><p>Студент: '+esc(student)+'<br>Група: '+esc(group)+'<br>Варіант: '+esc(resultData.variant)+'<br>Автоматична частина: '+resultData.score+' / 8; до 4 балів вручну.</p><h2>Завдання, правила та журнал</h2><table>'+a+'</table><h2>Висновок</h2><p>'+esc(resultData.notes)+'</p><p>Усі листи й вебзапити умовні. Реальні налаштування не змінювалися.</p></html>';const url=URL.createObjectURL(new Blob([TeacherPracticalBridge.decorate(html)],{type:'text/html;charset=utf-8'}));const link=el('a');link.href=url;link.download='lesson64_variant'+v.id+'_report.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)});
+</script></body></html>
